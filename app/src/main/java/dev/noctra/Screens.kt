@@ -43,6 +43,16 @@ import kotlin.math.*
  }
  CardBox{
   Big("Detection")
+  Option("v2","Version 2 · use recent patterns and unlocked apps",true)
+  Option("learn","Learn from confirmed nights",true)
+  Option("silent","Consider silent mode and DND",true)
+  Option("charge","Consider charging",true)
+  Option("autoNap","Suggest afternoon naps")
+  Text("Nap review uses version 2 with automatic tracking, a recent interaction, a lock and a quiet ringer. Naps stay separate from nights.")
+  var threshold by remember{mutableIntStateOf(prefs.getInt("threshold",70))}
+  Step("Minimum evidence · $threshold",threshold,55..95,5){threshold=it;prefs.edit().putInt("threshold",it).apply()}
+  var reset by remember{mutableStateOf(false)}
+  TextButton({prefs.edit().putLong("learnSince",now()).apply();reset=true}){Text(if(reset)"Patterns reset" else "Reset learned patterns")}
   for((k,label,default) in listOf(Triple("idle","Quiet minutes",30),Triple("wake","Wake minutes",10),Triple("from","Start hour",22),Triple("until","End hour",8),Triple("days","Event retention days",30))){
    var v by remember{mutableIntStateOf(prefs.getInt(k,default))}
    Step("$label · $v",v,when(k){"days"->1..365;"idle","wake"->5..120;else->0..23},if(k=="idle"||k=="wake")5 else 1){v=it;prefs.edit().putInt(k,it).apply()}
@@ -92,6 +102,7 @@ import kotlin.math.*
   Big(duration(end-start))
   Text("${stamp(start,"MMM d · HH:mm")} — ${stamp(end,"MMM d · HH:mm")}  ·  ${n.source}")
   Text("${(end-start)*100/(goal*MIN)}% of goal · Session window, not measured sleep")
+  if(n.estimate!=null&&n.source=="Nap")Text("Automatically estimated nap")
   Text("Recorded start ${stamp(n.start)} · End ${stamp(n.finish!!)}")
   n.evidence?.let{Text("Evidence $it/100 · Heuristic only")}
   n.wake?.let{w->TextButton({end=w}){Text("Use suggested wake time ${stamp(w)}")}}

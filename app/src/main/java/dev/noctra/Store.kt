@@ -12,6 +12,7 @@ import androidx.room.Index
 import androidx.work.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import java.util.UUID
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
@@ -102,15 +103,23 @@ class Noctra:Application(){
   }
   if(rows.isNotEmpty())q.log(*rows.toTypedArray())
   val events=q.since(from)
-  val rules=Rules(prefs.getInt("idle",30),prefs.getInt("wake",10),prefs.getInt("from",22),prefs.getInt("until",8))
+  val learned=if(prefs.getBoolean("learn",true))q.nights().first().filter{it.start>prefs.getLong("learnSince",0)} else emptyList()
+  val rules=Rules(prefs.getInt("idle",30),prefs.getInt("wake",10),prefs.getInt("from",22),prefs.getInt("until",8),
+   silent=prefs.getBoolean("silent",true),charging=prefs.getBoolean("charge",true),
+   version=if(prefs.getBoolean("v2",true))2 else 1,
+   weekday=typical(learned,false),weekend=typical(learned,true),
+   naps=prefs.getBoolean("autoNap",false)&&prefs.getBoolean("v2",true),
+   minimumEvidence=prefs.getInt("threshold",70))
   val signals=events.map{Signal(it.at,it.kind)}
   if(prefs.getBoolean("auto",false)&&rows.isNotEmpty()){
    for(e in Engine(rules).replay(signals,time))db.withTransaction{
-    if(q.matches(e.start,e.end).isEmpty())q.add(Night(start=e.start,finish=e.end,slot=null,source="Estimated",estimate=e.start,detected=e.detected,wake=e.end,evidence=e.evidence))
+    if(q.matches(e.start,e.end).isEmpty())q.add(Night(start=e.start,finish=e.end,slot=null,source=if(e.nap)"Nap" else "Estimated",estimate=e.start,detected=e.detected,wake=e.end,evidence=e.evidence))
    }
   }
   for(n in q.matches(from,time).filter{it.source=="Manual"&&it.wake==null&&!it.confirmed}){
-   val e=Engine(rules).replay(signals.filter{it.at>=n.start},time,true).firstOrNull()?:continue
+   val end=n.finish?:time
+   val observation=signals.filter{it.at in n.start..end}
+   val e=Engine(rules).replay(observation,end,true).firstOrNull()?:continue
    db.withTransaction{
     val current=q.matches(n.start,n.start).find{it.id==n.id}?:return@withTransaction
     if(!current.confirmed&&e.end<=current.end())q.save(current.copy(estimate=e.start,detected=e.detected,wake=e.end,evidence=e.evidence))

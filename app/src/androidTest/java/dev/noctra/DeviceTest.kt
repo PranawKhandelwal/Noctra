@@ -31,6 +31,12 @@ class DeviceTest {
   ui.waitUntil(10000){ui.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()}
   ui.onNodeWithText(label).performScrollTo().performClick()
  }
+ @Test fun detectionOptions(){
+  Assume.assumeTrue(app.prefs.getBoolean("ready",false))
+  ui.onNodeWithText("Settings").performClick()
+  ui.onNodeWithText("Learn from confirmed nights").performScrollTo().assertIsDisplayed()
+  ui.onNodeWithText("Suggest afternoon naps").performScrollTo().assertIsDisplayed()
+ }
  @Test fun relaxControls(){
   Assume.assumeTrue(app.prefs.getBoolean("ready",false))
   ui.onNodeWithText("Relax").performClick()
