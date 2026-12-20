@@ -59,6 +59,8 @@ val MIGRATION_1_2=object:androidx.room.migration.Migration(1,2){
 abstract class Store:RoomDatabase(){abstract fun queries():Queries}
 val Context.app get()=applicationContext as Noctra
 val Context.prefs get()=getSharedPreferences("options",Context.MODE_PRIVATE)
+fun Context.canReviewUsage()=getSystemService(AppOpsManager::class.java)
+ .checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,android.os.Process.myUid(),packageName)==AppOpsManager.MODE_ALLOWED
 class Noctra:Application(){
  val db by lazy{Room.databaseBuilder(this,Store::class.java,"night.db").addMigrations(MIGRATION_1_2).build()}
  val q get()=db.queries()
@@ -98,7 +100,12 @@ class Noctra:Application(){
   q.log(Event(at=time,kind=if(quiet)"silent" else "normal"),
    Event(at=time,kind=if(battery.isCharging)"charging" else "battery",detail="${battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)}%"),
    Event(at=time,kind=if(audio.isMusicActive&&!Sounds.playing)"media" else "idleAudio"))
-  val usage=getSystemService(UsageStatsManager::class.java).queryEvents(from,time)
+  val usage=if(canReviewUsage())try{
+   getSystemService(UsageStatsManager::class.java).queryEvents(from,time)
+  }catch(_:SecurityException){null}else null
+  if(usage==null&&prefs.getBoolean("auto",false)){
+   q.log(Event(id="gap/${time/(30*MIN)}",at=time,kind="gap",detail="Usage history unavailable"))
+  }
   val rows=mutableListOf<Event>()
   val item=UsageEvents.Event()
   while(usage!=null&&usage.hasNextEvent()){

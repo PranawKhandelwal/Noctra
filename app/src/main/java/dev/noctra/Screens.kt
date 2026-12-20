@@ -23,7 +23,7 @@ import kotlin.math.*
 @Composable fun Main.Options(){
  CardBox{
   Big("Tracking health")
-  val access=getSystemService(AppOpsManager::class.java).checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,android.os.Process.myUid(),packageName)==AppOpsManager.MODE_ALLOWED
+  val access=canReviewUsage()
   val nm=getSystemService(NotificationManager::class.java)
   var auto by remember{mutableStateOf(prefs.getBoolean("auto",false))}
   Text("Usage access reconstructs screen changes and app activity, including package names, over the previous 36 hours. Review runs periodically and when you return.")
@@ -71,6 +71,7 @@ import kotlin.math.*
  var days by remember{mutableIntStateOf(7)}
  Row{listOf(1,7,30,365).forEach{TextButton({days=it}){Text(if(it==days)"[$it d]" else "$it d")}}}
  val period=done.filter{it.end()>now()-days*1440*MIN}
+ Patterns(done,days,goal)
  val nights=period.filter{it.source!="Nap"}
  Text("${nights.size} nights · ${period.size-nights.size} naps")
  if(nights.isNotEmpty()){
@@ -120,25 +121,7 @@ import kotlin.math.*
  CardBox{
   Big("Night Replay")
   Text("Notifications are arrivals, not evidence of waking.")
-  var filter by remember{mutableStateOf("")}
-  OutlinedTextField(filter,{filter=it},label={Text("Filter event or package")})
-  val rows=events.filter{(it.kind+" "+it.detail).contains(filter,true)}
-  var pos by remember(filter){mutableIntStateOf(0)}
-  var playing by remember(filter){mutableStateOf(false)}
-  LaunchedEffect(playing,rows.size){while(playing&&pos<rows.lastIndex){delay(850);pos++};playing=false}
-  if(rows.isEmpty())Text("No matching observations.")
-  else{
-   val i=pos.coerceIn(rows.indices)
-   val e=rows[i]
-   Text("${stamp(e.at,"HH:mm:ss")}   ${e.kind}   ${e.detail}")
-   Slider(i.toFloat(),{pos=it.roundToInt()},valueRange=0f..max(1,rows.lastIndex).toFloat())
-   Row{
-    TextButton({pos=i-1},enabled=i>0){Text("Back")}
-    TextButton({if(i==rows.lastIndex)pos=0;playing=!playing}){Text(if(playing)"Pause" else "Play")}
-    TextButton({pos=i+1},enabled=i<rows.lastIndex){Text("Next")}
-   }
-   Text("${i+1} of ${rows.size} · ${e.origin}")
-  }
+  Replay(events)
  }
 }
 @Composable fun Main.Journal(link:String){
