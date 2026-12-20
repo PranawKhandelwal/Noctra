@@ -54,8 +54,9 @@ import kotlin.math.*
 @Composable fun History(n:Night,open:()->Unit){
  OutlinedButton(open,Modifier.fillMaxWidth()){Text("${stamp(n.start,"EEE d MMM")}   ·   ${n.source}   ·   ${duration(n.end()-n.begin())}")}
 }
-@Composable fun Insights(done:List<Night>,goal:Int,open:(String)->Unit){
+@Composable fun Main.Insights(done:List<Night>,goal:Int,open:(String)->Unit){
  Big("Your patterns")
+ Calendar(done,goal,open)
  var days by remember{mutableIntStateOf(7)}
  Row{listOf(1,7,30,365).forEach{TextButton({days=it}){Text(if(it==days)"[$it d]" else "$it d")}}}
  val period=done.filter{it.end()>now()-days*1440*MIN}
@@ -79,7 +80,7 @@ import kotlin.math.*
  done.filter{(stamp(it.start,"yyyy-MM-dd")+" "+it.source).contains(search,true)}.forEach{n->History(n){open(n.id)}}
 }
 @Composable fun Main.Report(n:Night,goal:Int,route:(String)->Unit){
- val events by remember(n){app.q.events(n.start,n.finish!!)}.collectAsStateWithLifecycle(emptyList())
+ val events by remember(n){app.q.events(n.begin(),n.end())}.collectAsStateWithLifecycle(emptyList())
  val scope=rememberCoroutineScope()
  var start by remember(n){mutableLongStateOf(n.begin())}
  var end by remember(n){mutableLongStateOf(n.end())}
@@ -102,6 +103,7 @@ import kotlin.math.*
   var reject by remember{mutableStateOf(false)}
   TextButton({if(reject)scope.launch{app.q.save(n.copy(rejected=true));route("Home")}else reject=true}){Text(if(reject)"Confirm removal from history" else "Reject session")}
  }
+ Tools(n,history,route)
  Score(n,events,history,goal,moods.find{it.id==n.id}?.mood)
  CardBox{
   Big("Night Replay")

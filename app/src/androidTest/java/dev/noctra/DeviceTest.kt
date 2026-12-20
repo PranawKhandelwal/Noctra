@@ -31,6 +31,16 @@ class DeviceTest {
   ui.waitUntil(10000){ui.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()}
   ui.onNodeWithText(label).performScrollTo().performClick()
  }
+ @Test fun calendarNavigation(){
+  Assume.assumeTrue(app.prefs.getBoolean("ready",false))
+  ui.onNodeWithText("Insights").performClick()
+  button("Duration · hours")
+  ui.onNodeWithText("Goal achieved · %").assertExists()
+  ui.onNodeWithText("Journal").performClick()
+  ui.onNodeWithText("Dream journal").assertExists()
+  ui.onNodeWithText("Relax").performClick()
+  ui.onNodeWithText("Drift away").assertExists()
+ }
  @Test fun sessionLifecycle(){
   Assume.assumeTrue(app.packageName.endsWith(".sandbox"))
   Assume.assumeTrue(runBlocking{app.q.nights().first().isEmpty()})

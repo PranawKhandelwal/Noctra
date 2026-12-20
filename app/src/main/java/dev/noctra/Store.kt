@@ -35,6 +35,7 @@ data class Entry(@PrimaryKey val id:String,val title:String,val body:String,val 
  @Query("SELECT * FROM Night WHERE slot=1") suspend fun running():Night?
  @Query("SELECT * FROM Night WHERE start<=:b AND (finish IS NULL OR finish>=:a)") suspend fun matches(a:Long,b:Long):List<Night>
  @Insert(onConflict=OnConflictStrategy.IGNORE) suspend fun add(n:Night):Long
+ @Delete suspend fun delete(n:Night)
  @Update suspend fun save(n:Night)
  @Insert(onConflict=OnConflictStrategy.IGNORE) suspend fun log(vararg events:Event)
  @Query("SELECT * FROM Event WHERE at BETWEEN :a AND :b ORDER BY at") fun events(a:Long,b:Long):Flow<List<Event>>
