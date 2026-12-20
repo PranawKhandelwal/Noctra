@@ -70,6 +70,13 @@ class DeviceTest {
    Assert.assertTrue(runCatching{key.unwrap(bytes)}.isFailure)
   }finally{key.clear()}
  }
+ @Test fun appearanceSchedule(){
+  Assume.assumeTrue(app.prefs.getBoolean("ready",false))
+  ui.onNodeWithText("Settings").performClick()
+  ui.onNodeWithText("Restore appearance schedule").performScrollTo().assertIsDisplayed()
+  ui.onNodeWithText("Done").performScrollTo().performClick()
+  ui.onNodeWithText("Start a nap").assertExists()
+ }
  @Test fun detectionOptions(){
   Assume.assumeTrue(app.prefs.getBoolean("ready",false))
   ui.onNodeWithText("Settings").performClick()

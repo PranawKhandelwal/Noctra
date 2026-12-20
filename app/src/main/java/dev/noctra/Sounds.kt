@@ -17,7 +17,7 @@ import kotlin.random.Random
 
 val voices=listOf("Gentle rain","Ocean waves","Fireplace","Brown noise","White noise")
 class Sounds:Service(){
- companion object { @Volatile var playing=false }
+ companion object { @Volatile var playing=false; @Volatile var until=0L }
  override fun onBind(i:Intent?)=null
  private var player:Job?=null
  private val manager by lazy{getSystemService(AudioManager::class.java)}
@@ -35,6 +35,7 @@ class Sounds:Service(){
     .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build()).setBufferSizeInBytes(9600).build()
    val block=ShortArray(1200)
    val end=SystemClock.elapsedRealtime()+prefs.getInt("timer",30)*MIN
+   until=end
    var low=0.0;var last=0.0;var pop=0.0;var t=0.0
    try{
     track.play()

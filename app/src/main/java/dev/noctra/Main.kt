@@ -26,7 +26,7 @@ import java.time.format.DateTimeFormatter
 import kotlin.random.Random
 
 fun stamp(t:Long,pattern:String="HH:mm")=Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern(pattern))
-fun duration(ms:Long)="${ms/MIN/60}h ${ms/MIN%60}m"
+fun duration(ms:Long)=if(ms in 1 until MIN)"<1 min" else "${ms/MIN/60}h ${ms/MIN%60}m"
 val peach=Color(0xffffd4b9)
 val lilac=Color(0xffc6bcff)
 val panel=RoundedCornerShape(25.dp)
@@ -35,17 +35,60 @@ val panel=RoundedCornerShape(25.dp)
 }
 @Composable fun Big(s:String)=Text(s,fontSize=29.sp,lineHeight=35.sp)
 @Composable fun Go(s:String,action:()->Unit)=Button(action,Modifier.fillMaxWidth().heightIn(min=50.dp)){Text(s)}
-@Composable fun SpaceSky(top:Color,base:Color,light:Boolean){
+@Composable fun Main.SpaceSky(top:Color,base:Color,light:Boolean,animate:Boolean){
+ val life=androidx.lifecycle.compose.LocalLifecycleOwner.current
+ var phase by remember{mutableFloatStateOf(0f)}
+ LaunchedEffect(life,animate){
+  if(animate)life.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED){
+   while(true){
+    phase=(android.os.SystemClock.elapsedRealtime()%48000L)/48000f
+    delay(125)
+   }
+  }
+ }
  Canvas(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(top,base,base)))){
   val r=Random(55)
-  repeat(110){drawCircle(Color.White.copy(r.nextFloat()*.7f),r.nextFloat()*3,Offset(size.width*r.nextFloat(),size.height*r.nextFloat()*.54f))}
-  val m=Offset(size.width*.82f,88.dp.toPx())
-  drawCircle(Brush.radialGradient(listOf(peach.copy(.35f),Color.Transparent),m,105.dp.toPx()),105.dp.toPx(),m)
-  drawCircle(if(light)Color.White else peach,30.dp.toPx(),m)
-  if(!light)drawCircle(top,27.dp.toPx(),m+Offset(10.dp.toPx(),-9.dp.toPx()))
-  repeat(3){i->
-   val h=size.height*(.34f+i*.04f)
-   drawPath(Path().apply{moveTo(0f,h);cubicTo(size.width*.35f,h-280+i*100,size.width*.64f,h+230-i*180,size.width,h-90);lineTo(size.width,size.height);lineTo(0f,size.height);close()},base.copy(.36f))
+  val w=size.width
+  val horizon=minOf(size.height*.44f,420.dp.toPx())
+  val m=Offset(w*.82f,horizon*.48f)
+  val radius=30.dp.toPx()
+  drawCircle(Brush.radialGradient(listOf(peach.copy(.45f),Color.Transparent),m,radius*4),radius*4,m)
+  val t=if(animate)phase else 0f
+  repeat(105){i->
+   val alpha=(.48f+.35f*kotlin.math.sin(t*25f+i))*r.nextFloat()
+   val at=Offset(w*r.nextFloat(),horizon*r.nextFloat())
+   val width=r.nextFloat()*1.35.dp.toPx()
+   if((at-m).getDistance()>radius*1.3f){
+    drawCircle(Color.White.copy(alpha),width,at)
+    if(i%13==0){
+     drawLine(Color.White.copy(alpha),at-Offset(0f,width*3),at+Offset(0f,width*3),1.4f)
+     drawLine(Color.White.copy(alpha),at-Offset(width*3,0f),at+Offset(width*3,0f),1.4f)
+    }
+   }
+  }
+  if(animate&&!light&&t>.94f){
+   val p=(t-.94f)/.06f
+   val head=Offset(w*(.87f-.45f*p),horizon*(.08f+.36f*p))
+   val tail=head+Offset(48.dp.toPx(),-18.dp.toPx())
+   drawLine(Brush.linearGradient(listOf(Color.White.copy(kotlin.math.sin(p*3.14159f).coerceIn(0f,1f)),Color.Transparent),head,tail),head,tail,1.dp.toPx())
+  }
+  val disk=Path().apply{addOval(Rect(m,radius))}
+  val cover=Path().apply{addOval(Rect(m+Offset(radius*.36f,-radius*.28f),radius*.89f))}
+  drawPath(if(light)disk else Path.combine(PathOperation.Difference,disk,cover),if(light)Color.White else peach)
+  repeat(4){layer->
+   val y=horizon*(.67f+layer*.085f)
+   val ridge=Path().apply{
+    moveTo(0f,y)
+    for(point in 0..130){
+     val x=point/130f
+     val height=kotlin.math.sin(8*x+layer)*.06f+kotlin.math.cos(17*x+layer*2)*.026f+kotlin.math.sin(32*x+layer)*.01f
+     lineTo(w*x,y+horizon*height)
+    }
+    lineTo(w,size.height)
+    lineTo(0f,size.height)
+    close()
+   }
+   drawPath(ridge,Brush.verticalGradient(listOf(lerp(top,base,.4f+layer*.14f),base),y-horizon*.12f,horizon*1.12f))
   }
  }
 }
@@ -68,14 +111,17 @@ class Main:ComponentActivity(){
   val life=androidx.lifecycle.compose.LocalLifecycleOwner.current
   LaunchedEffect(life){life.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED){while(true){time=now();delay(1000)}}}
   val hour=stamp(time,"H").toInt()
-  val light=active==null&&(theme==2||theme==3&&!isSystemInDarkTheme()||theme==0&&hour in 9..16)
+  var revision by remember{mutableIntStateOf(0)}
+  val schedule=remember(revision){hours()}
+  val motion=remember(revision,page){!prefs.getBoolean("reduce",false)&&!prefs.getBoolean("savePower",false)&&!getSystemService(android.os.PowerManager::class.java).isPowerSaveMode}
+  val light=active==null&&(theme==2||theme==3&&!isSystemInDarkTheme()||theme==0&&hour in schedule[1] until schedule[2])
   val top by animateColorAsState(when{
    light->Color(0xffb5d6ff)
    active!=null||theme!=0->Color(0xff222854)
-   hour in 5..8||page=="Report"->Color(0xff945b74)
-   hour in 17..20->Color(0xff633d82)
+   hour in schedule[0] until schedule[1]||page=="Report"->Color(0xff945b74)
+   hour in schedule[2] until schedule[3]->Color(0xff633d82)
    else->Color(0xff202851)
-  },label="sky")
+  },animationSpec=androidx.compose.animation.core.tween(if(motion)1600 else 0),label="sky")
   val base=if(light)Color(0xffeef5ff)else Color(0xff090e24)
   val scope=rememberCoroutineScope()
   val snack=remember{SnackbarHostState()}
@@ -86,7 +132,7 @@ class Main:ComponentActivity(){
   MaterialTheme(colorScheme=if(light)lightColorScheme(primary=Color(0xff42377f)) else darkColorScheme(primary=lilac,background=base)){
    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground){
     Box(Modifier.fillMaxSize()){
-     SpaceSky(top,base,light)
+     SpaceSky(top,base,light,motion&&page in listOf("Welcome","Home","Sleep"))
      Column(Modifier.safeDrawingPadding().fillMaxSize()){
       key(page){
       Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(15.dp)){
@@ -103,6 +149,7 @@ class Main:ComponentActivity(){
           OutlinedTextField(name,{name=it;prefs.edit().putString("name",it).apply()},label={Text("Nickname (optional)")})
           Step("Goal · ${duration(goal*MIN)}",goal,180..720,15){goal=it;prefs.edit().putInt("goal",it).apply();planReminders()}
           Go("Appearance · "+listOf("Dynamic","Midnight","Daylight","System")[theme]){theme=(theme+1)%4;prefs.edit().putInt("theme",theme).apply()}
+          Appearance{revision++}
           Schedule()
           Reminders()
           Options()
@@ -110,7 +157,9 @@ class Main:ComponentActivity(){
          }
          "Home","Sleep"->{
           Text(stamp(time,"EEEE, d MMMM"))
+          Column(Modifier.fillMaxWidth(.72f)){
           Big(if(active!=null)"Rest easy" else if(page=="Sleep")"A little time for you" else (if(hour<12)"Good morning" else if(hour<17)"Good afternoon" else "Good evening")+prefs.getString("name","")?.takeIf{it.isNotBlank()}?.let{", $it"}.orEmpty())
+          }
           val last=done.firstOrNull{it.source!="Nap"}
           val ms=if(active!=null)time-active.start else last?.let{it.end()-it.begin()}?:0L
           val progress by animateFloatAsState((ms.toFloat()/(goal*MIN)).coerceIn(0f,1f),label="goal")
@@ -134,8 +183,10 @@ class Main:ComponentActivity(){
           }else{
            val events by remember(active.id){app.q.events(active.start,Long.MAX_VALUE)}.collectAsStateWithLifecycle(emptyList())
            val paused=events.lastOrNull{it.kind=="pause"||it.kind=="resume"}?.kind=="pause"
+           Bedside(time)
            val target=active.start+(if(active.source=="Nap")prefs.getInt("nap",20) else goal)*MIN
            Text("Target · ${stamp(target)}")
+           if(Sounds.playing)Text("Ambient mix · ${((Sounds.until-android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0)/MIN)+1} min remaining")
            Text("Started ${stamp(active.start)}  ·  ${events.count{it.kind=="notification"}} notifications")
            active.wake?.let{Text("Possible wake time ${stamp(it)}")}
            Go(if(paused)"Resume sleep" else "Temporarily awake"){track(if(paused)"resume" else "pause")}
