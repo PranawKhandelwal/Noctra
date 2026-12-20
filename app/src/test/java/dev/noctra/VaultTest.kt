@@ -7,6 +7,16 @@ import javax.crypto.AEADBadTagException
 class VaultTest {
  val password="correct horse test only"
  val plain="example journal".toByteArray()
+ @Test(expected=IllegalArgumentException::class) fun rejectDuplicates(){
+  val n=Night(start=0,finish=100,slot=null)
+  Archive(1,listOf(n,n),emptyList(),emptyList()).validate()
+ }
+ @Test(expected=IllegalArgumentException::class) fun rejectActive(){
+  Archive(1,listOf(Night(start=0)),emptyList(),emptyList()).validate()
+ }
+ @Test(expected=IllegalArgumentException::class) fun boundedInput(){
+  ByteArray(100).inputStream().bounded(99)
+ }
  @Test fun roundTrip(){
   val encrypted=Vault.pack(plain,password)
   assertArrayEquals(plain,Vault.unpack(encrypted,password))

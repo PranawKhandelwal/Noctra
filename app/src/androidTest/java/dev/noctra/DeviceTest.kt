@@ -31,6 +31,14 @@ class DeviceTest {
   ui.waitUntil(10000){ui.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()}
   ui.onNodeWithText(label).performScrollTo().performClick()
  }
+ @Test fun privacyControls(){
+  Assume.assumeTrue(app.prefs.getBoolean("ready",false))
+  ui.onNodeWithText("Settings").performClick()
+  ui.onNodeWithText("Protect app and journal").performScrollTo().assertIsDisplayed()
+  button("Erase all local Noctra data")
+  ui.onNodeWithText("Cancel").performClick()
+  ui.onNodeWithText("Erase everything locally").assertDoesNotExist()
+ }
  @Test fun calendarNavigation(){
   Assume.assumeTrue(app.prefs.getBoolean("ready",false))
   ui.onNodeWithText("Insights").performClick()

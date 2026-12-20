@@ -52,7 +52,8 @@ val panel=RoundedCornerShape(25.dp)
 class Main:ComponentActivity(){
  override fun onCreate(savedInstanceState:Bundle?){
   super.onCreate(savedInstanceState);enableEdgeToEdge()
-  setContent{Shell()}
+  if(prefs.getBoolean("protect",false))window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+  setContent{Gate()}
  }
  override fun onResume(){super.onResume();app.scope.launch{runCatching{app.reconcile();app.refresh()}.onFailure{prefs.edit().putString("error",it.message).apply()}}}
  @Composable fun Shell(){

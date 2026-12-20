@@ -48,6 +48,7 @@ import kotlin.math.*
    Step("$label · $v",v,when(k){"days"->1..365;"idle","wake"->5..120;else->0..23},if(k=="idle"||k=="wake")5 else 1){v=it;prefs.edit().putInt(k,it).apply()}
   }
  }
+ Privacy()
  Health()
  Backup()
 }

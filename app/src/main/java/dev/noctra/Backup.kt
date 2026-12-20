@@ -16,6 +16,33 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 
 data class Archive(val version:Int,val nights:List<Night>,val entries:List<Entry>,val events:List<Event>)
+const val ARCHIVE_LIMIT=24*1024*1024
+fun InputStream.bounded(limit:Int=ARCHIVE_LIMIT):ByteArray{
+ val result=ByteArrayOutputStream()
+ val block=ByteArray(8192)
+ while(true){
+  val size=read(block)
+  if(size<0)break
+  require(size<=limit-result.size()){"Archive too large"}
+  result.write(block,0,size)
+ }
+ return result.toByteArray()
+}
+fun Archive.validate():Archive{
+ require(version==1)
+ require(nights.map{it.id}.distinct().size==nights.size)
+ require(entries.map{it.id}.distinct().size==entries.size)
+ require(events.map{it.id}.distinct().size==events.size)
+ nights.forEach{
+  require(it.id.isNotBlank()&&it.slot==null&&it.finish!=null&&it.finish>=it.start&&it.end()>=it.begin())
+  require(it.start>=0&&it.begin()>=0&&it.end()<=253402300799999L)
+  require(it.source.isNotBlank())
+  java.time.ZoneId.of(it.zone)
+ }
+ entries.forEach{require(it.id.isNotBlank()&&it.mood in 1..5)}
+ events.forEach{require(it.id.isNotBlank()&&it.at>=0&&it.kind.isNotBlank())}
+ return this
+}
 object Vault{
  private fun cipher(mode:Int,password:String,salt:ByteArray,iv:ByteArray):Cipher{
   val spec=PBEKeySpec(password.toCharArray(),salt,600000,256)
@@ -24,16 +51,19 @@ object Vault{
   return Cipher.getInstance("AES/GCM/NoPadding").apply{init(mode,SecretKeySpec(key.encoded,"AES"),GCMParameterSpec(128,iv))}
  }
  fun pack(data:ByteArray,password:String):ByteArray{
+  require(data.size<=ARCHIVE_LIMIT)
   val salt=SecureRandom().generateSeed(16)
   val iv=SecureRandom().generateSeed(12)
   val buffer=ByteArrayOutputStream()
   GZIPOutputStream(buffer).use{it.write(data)}
-  return salt+iv+cipher(Cipher.ENCRYPT_MODE,password,salt,iv).doFinal(buffer.toByteArray())
+  val encrypted=salt+iv+cipher(Cipher.ENCRYPT_MODE,password,salt,iv).doFinal(buffer.toByteArray())
+  require(encrypted.size<=ARCHIVE_LIMIT)
+  return encrypted
  }
  fun unpack(data:ByteArray,password:String):ByteArray{
-  require(data.size>=44)
+  require(data.size in 44..ARCHIVE_LIMIT)
   val raw=cipher(Cipher.DECRYPT_MODE,password,data.copyOf(16),data.copyOfRange(16,28)).doFinal(data,28,data.size-28)
-  return GZIPInputStream(raw.inputStream()).use{it.readBytes()}
+  return GZIPInputStream(raw.inputStream()).use{it.bounded()}
  }
 }
 @Composable fun Main.Backup(){
@@ -43,6 +73,7 @@ object Vault{
  var logs by remember{mutableStateOf(false)}
  var status by remember{mutableStateOf("")}
  var preview by remember{mutableStateOf<Archive?>(null)}
+ var days by remember{mutableIntStateOf(0)}
  var format by remember{mutableStateOf("")}
  fun task(job:suspend ()->String){scope.launch{
   status="Working…"
@@ -51,7 +82,9 @@ object Vault{
  suspend fun snapshot(all:Boolean=false)=app.db.withTransaction{Archive(1,app.q.nights().first().filter{it.finish!=null},
   if(journal||all)app.q.journal().first() else emptyList(),if(logs||all)app.q.since(0) else emptyList())}
  val create=rememberLauncherForActivityResult(CreateDocument("application/octet-stream")){uri->if(uri!=null)task{
-  val a=snapshot()
+  val full=snapshot()
+  val since=if(days==0||format=="noctra")0L else now()-days*1440*MIN
+  val a=full.copy(nights=full.nights.filter{it.end()>=since},entries=full.entries.filter{it.at>=since},events=full.events.filter{it.at>=since})
   val bytes=when(format){
    "csv"->("start_ms,end_ms\n"+a.nights.joinToString("\n"){"${it.begin()},${it.end()}"}).toByteArray()
    "json"->Gson().toJson(a).toByteArray()
@@ -61,9 +94,9 @@ object Vault{
   "Saved ${a.nights.size} completed sessions"
  }}
  val read=rememberLauncherForActivityResult(OpenDocument()){uri->if(uri!=null)task{
-  val bytes=requireNotNull(contentResolver.openInputStream(uri)).use{it.readBytes()}
+  val bytes=requireNotNull(contentResolver.openInputStream(uri)).use{it.bounded()}
   val a=Gson().fromJson(Vault.unpack(bytes,pass).decodeToString(),Archive::class.java)
-  require(a.version==1&&a.nights.all{it.slot==null&&it.finish!=null&&it.finish>=it.start})
+  a.validate()
   preview=a
   "Verified · ${a.nights.size} windows, ${a.entries.size} entries, ${a.events.size} events"
  }}
@@ -77,9 +110,11 @@ object Vault{
    Go("Encrypted backup"){format="noctra";create.launch("night.noctra")}
    Go("Preview restore"){read.launch(arrayOf("*/*"))}
   }
+  Go("Export range · "+if(days==0)"All dates" else "Last $days days"){days=when(days){0->7;7->30;30->365;else->0}}
   Go("Export JSON"){format="json";create.launch("night.json")}
   Go("Export summary CSV"){format="csv";create.launch("night.csv")}
   Text(status)
+  Text("Encrypted files support up to 24 MiB before and after compression.")
   preview?.let{a->Go("Merge · keep existing IDs"){task{
    File(filesDir,"before-restore.noctra").writeBytes(Vault.pack(Gson().toJson(snapshot(true)).toByteArray(),pass))
    app.db.withTransaction{

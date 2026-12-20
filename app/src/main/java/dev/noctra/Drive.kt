@@ -29,7 +29,7 @@ class Drive(private val token:String){
     c.outputStream.use{it.write(body)}
    }
    check(c.responseCode in 200..299){"Drive HTTP ${c.responseCode}. Reconnect for expired access."}
-   return c.inputStream.use{it.readBytes()}
+   return c.inputStream.use{it.bounded()}
   }finally{c.disconnect()}
  }
  fun list():List<Remote>{
@@ -94,7 +94,7 @@ class Drive(private val token:String){
    Text(r.name)
    if(pass.length>=12)Go("Preview cloud restore"){task{
     val a=withContext(Dispatchers.IO){com.google.gson.Gson().fromJson(Vault.unpack(d.read(r),pass).decodeToString(),Archive::class.java)}
-    require(a.version==1&&a.nights.all{it.finish!=null&&it.slot==null&&it.finish>=it.start})
+    a.validate()
     preview(a)
     "Verified ${a.nights.size} windows, ${a.entries.size} entries and ${a.events.size} events. Merge above."
    }}
