@@ -139,7 +139,7 @@ object Vault{
    preview=null
    "Merged"
   }}}
-  Cloud(pass,{snapshot()}){preview=it}
+  Cloud(pass,journal,logs,{snapshot()}){preview=it}
  }
 }
 

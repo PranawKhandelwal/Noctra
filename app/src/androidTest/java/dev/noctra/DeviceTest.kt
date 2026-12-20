@@ -59,6 +59,17 @@ class DeviceTest {
    Assert.assertEquals("",dream.notes)
   }finally{upgraded.close();app.deleteDatabase(name)}
  }
+ @Test fun keyRoundTrip(){
+  val key=DeviceKey("instrument-${uid()}")
+  val config=Plan("test@example.invalid",uid(),true,false,true,7)
+  try{
+   val bytes=key.wrap(config)
+   Assert.assertFalse(bytes.contains(config.password))
+   Assert.assertEquals(config,key.unwrap(bytes))
+   key.clear()
+   Assert.assertTrue(runCatching{key.unwrap(bytes)}.isFailure)
+  }finally{key.clear()}
+ }
  @Test fun detectionOptions(){
   Assume.assumeTrue(app.prefs.getBoolean("ready",false))
   ui.onNodeWithText("Settings").performClick()

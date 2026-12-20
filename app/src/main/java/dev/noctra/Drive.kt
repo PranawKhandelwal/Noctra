@@ -36,9 +36,9 @@ class Drive(private val token:String){
   val files=JSONObject(request("$base?spaces=appDataFolder&orderBy=createdTime%20desc&pageSize=100&fields=files(id,name)").decodeToString()).getJSONArray("files")
   return (0 until files.length()).map{files.getJSONObject(it)}.map{Remote(it.getString("id"),it.getString("name"))}.filter{it.name.startsWith("Noctra-")}
  }
- fun save(bytes:ByteArray){
+ fun save(bytes:ByteArray,prefix:String=""){
   val boundary=uid()
-  val metadata="""{"name":"Noctra-${stamp(now(),"yyyyMMdd-HHmmss")}.bin","parents":["appDataFolder"]}"""
+  val metadata="""{"name":"Noctra-$prefix${stamp(now(),"yyyyMMdd-HHmmss")}.bin","parents":["appDataFolder"]}"""
   val body="--$boundary\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n$metadata\r\n--$boundary\r\nContent-Type: application/octet-stream\r\n\r\n".toByteArray()+bytes+"\r\n--$boundary--\r\n".toByteArray()
   val reply=JSONObject(request("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,sha256Checksum","POST",body,"multipart/related; boundary=$boundary").decodeToString())
   val hash=MessageDigest.getInstance("SHA-256").digest(bytes).joinToString(""){"%02x".format(it)}
@@ -47,7 +47,7 @@ class Drive(private val token:String){
  fun read(r:Remote)=request("$base/${r.id}?alt=media")
  fun delete(r:Remote){request("$base/${r.id}","DELETE")}
 }
-@Composable fun Main.Cloud(pass:String,snapshot:suspend ()->Archive,preview:(Archive)->Unit){
+@Composable fun Main.Cloud(pass:String,journal:Boolean,logs:Boolean,snapshot:suspend ()->Archive,preview:(Archive)->Unit){
  val clientId=getString(R.string.web_client_id)
  Text("Google Drive · Private app data is hidden from your normal Drive folder. Uses the journal and event choices above.")
  if(clientId.isBlank()){Text("Google connection unavailable in this build. Configure the web client ID to enable it.");return}
@@ -58,7 +58,7 @@ class Drive(private val token:String){
  val scope=rememberCoroutineScope()
  fun task(block:suspend ()->String){scope.launch{
   status="Working…"
-  status=try{block()}catch(e:Exception){e.message?:"Drive operation failed"}
+  status=try{block()}catch(e:androidx.credentials.exceptions.NoCredentialException){"No Google account available. Add one in device settings."}catch(e:Exception){e.message?:"Drive operation failed"}
  }}
  suspend fun connect(token:String?):String{
   val d=Drive(requireNotNull(token))
@@ -82,7 +82,12 @@ class Drive(private val token:String){
    "Waiting for consent"
   }else connect(result.accessToken)
  }}else{
-  Go("Disconnect $account"){drive=null;rows=emptyList();status=""}
+  Go("Disconnect $account"){task{
+   withContext(Dispatchers.IO){disableDaily()}
+   drive=null;rows=emptyList();account=""
+   CredentialManager.create(this@Cloud).clearCredentialState(ClearCredentialStateRequest())
+   "Disconnected"
+  }}
   if(pass.length>=12)Go("Upload encrypted backup"){task{
    val archive=snapshot()
    withContext(Dispatchers.IO){d.save(Vault.pack(com.google.gson.Gson().toJson(archive).toByteArray(),pass))}
@@ -102,5 +107,6 @@ class Drive(private val token:String){
    TextButton({if(confirm)task{withContext(Dispatchers.IO){d.delete(r)};rows=rows-r;"Deleted"}else confirm=true}){Text(if(confirm)"Permanently delete this backup?" else "Delete")}
   }
  }
+ key(account,d){Daily(if(d==null)null else account,pass,journal,logs)}
  Text(status)
 }
