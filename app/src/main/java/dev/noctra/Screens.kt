@@ -23,12 +23,13 @@ import kotlin.math.*
 @Composable fun Main.Options(){
  CardBox{
   Big("Tracking health")
-  val access=canReviewUsage()
+  var access by remember{mutableStateOf(canReviewUsage())}
+  androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME){access=canReviewUsage()}
   val nm=getSystemService(NotificationManager::class.java)
   var auto by remember{mutableStateOf(prefs.getBoolean("auto",false))}
   Text("Usage access reconstructs screen changes and app activity, including package names, over the previous 36 hours. Review runs periodically and when you return.")
   Go(if(access)"Manage usage access" else "Grant usage access"){startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))}
-  Go(if(auto)"Turn off automatic review" else "Enable automatic review"){auto=!auto;prefs.edit().putBoolean("auto",auto).apply();app.scope.launch{app.reconcile()}}
+  Go(if(auto)"Turn off automatic review" else "Enable automatic review"){auto=!auto;prefs.edit().putBoolean("auto",auto).putInt("mode",if(auto)2 else 0).apply();app.scope.launch{app.reconcile()}}
   Text("Allow notifications for elapsed time and sleep controls.")
   Go(if(nm.areNotificationsEnabled())"Manage controls" else "Allow sleep controls"){
    if(android.os.Build.VERSION.SDK_INT>=33&&!nm.areNotificationsEnabled())requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"),1)

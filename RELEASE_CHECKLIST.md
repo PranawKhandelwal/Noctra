@@ -16,7 +16,7 @@ The script verifies the model before installing the two test packages. The phone
 
 ## Remaining engineering
 
-- Expand onboarding into individual goal, schedule, tracking, appearance and optional service steps. Make long settings sections easier to navigate. Check typography at 200% scaling, TalkBack labels, foldables, landscape, themes and reduced motion.
+- Verify each onboarding mode with and without permissions. Make long settings sections easier to navigate. Check typography at 200% scaling, TalkBack labels, foldables, landscape, themes and reduced motion.
 - Improve coverage accounting for missing or revoked signals, notification reconnects and duplicate usage observations. Add confidence calibration, estimates for unfinished windows, local correction statistics, optional low-power movement evidence and further tests of gaps and interruptions.
 - Finish explicit interval and summary persistence, app labels, device-specific tracking diagnostics, notification exclusion controls, history metrics, additional analytics, and migration coverage. The current Room schema uses sessions, observations and journal entries. Several derived metrics are computed when displayed.
 - Separate presentation state from storage and services. This build uses a single Gradle app module, application-scoped dependencies and preferences. The specified full MVVM, Hilt and DataStore migration remains open.

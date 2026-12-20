@@ -128,7 +128,7 @@ class Main:ComponentActivity(){
   fun runTask(f:suspend ()->Unit){scope.launch{try{f()}catch(e:Exception){snack.showSnackbar(e.message?:"Unable to complete action")}}}
   fun track(key:String){runTask{app.track(key);if(key=="end"){selected=active?.id.orEmpty();page="Report"}else page="Sleep"}}
   val tabs=listOf("Home","Insights","Sleep","Relax","Journal")
-  BackHandler(page!="Home"&&page!="Welcome"){page="Home"}
+  BackHandler(page!="Home"&&page!="Welcome"){page=if(page in setupPages)setupPages[setupPages.indexOf(page)-1] else "Home"}
   MaterialTheme(colorScheme=if(light)lightColorScheme(primary=Color(0xff42377f)) else darkColorScheme(primary=lilac,background=base)){
    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground){
     Box(Modifier.fillMaxSize()){
@@ -138,22 +138,43 @@ class Main:ComponentActivity(){
       Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(15.dp)){
        Row(verticalAlignment=Alignment.CenterVertically){
         Text("N O C T R A",letterSpacing=2.sp,modifier=Modifier.weight(1f))
-        if(page!="Welcome")TextButton({page=if(page=="Settings")"Home" else "Settings"}){Text(if(page=="Settings")"Done" else "Settings")}
+        if(page !in setupPages)TextButton({page=if(page=="Settings")"Home" else "Settings"}){Text(if(page=="Settings")"Done" else "Settings")}
        }
         when(page){
          "Welcome"->{Spacer(Modifier.height(135.dp));Big("Understand your nights.");Text("Keep a private sleep diary offline. Phone activity can help estimate quiet periods. It cannot measure sleep stages.")
-          Go("Set up my nights"){page="Settings"}}
-         "Settings"->{
+          Go("Set up my nights"){page="Goals"}}
+         "Routine"->{
+          Text("2 of 4")
+          Big("Your weekly routine")
+          Text("Set a wake time for each schedule. Noctra works backward from your sleep goal to suggest bedtime.")
+          Schedule()
+          Go("Choose tracking"){page="Tracking"}
+         }
+         "Tracking"->{
+          Text("3 of 4")
+          Big("How to track")
+          TrackingChoice()
+          Go("Continue to privacy"){page="Storage"}
+         }
+         "Storage"->{
+          Text("4 of 4")
+          StorageChoice{prefs.edit().putBoolean("ready",true).apply();page="Home"}
+         }
+         "Goals","Settings"->{
+          if(page=="Goals")Text("1 of 4")
           Big("Your rhythm")
           var name by remember{mutableStateOf(prefs.getString("name","").orEmpty())}
           OutlinedTextField(name,{name=it;prefs.edit().putString("name",it).apply()},label={Text("Nickname (optional)")})
           Step("Goal · ${duration(goal*MIN)}",goal,180..720,15){goal=it;prefs.edit().putInt("goal",it).apply();planReminders()}
           Go("Appearance · "+listOf("Dynamic","Midnight","Daylight","System")[theme]){theme=(theme+1)%4;prefs.edit().putInt("theme",theme).apply()}
+          if(page=="Goals")Go("Set wake times"){page="Routine"}
+          else{
           Appearance{revision++}
           Schedule()
           Reminders()
           Options()
-          Go("Save and continue"){prefs.edit().putBoolean("ready",true).apply();page="Home"}
+          Go("Done with settings"){page="Home"}
+          }
          }
          "Home","Sleep"->{
           Text(stamp(time,"EEEE, d MMMM"))
@@ -175,9 +196,10 @@ class Main:ComponentActivity(){
            }
           }
           if(active==null){
-           Go("I'm going to sleep"){track("Manual")}
+           if(prefs.getInt("mode",0)!=1||!canReviewUsage()||page=="Sleep")Go("I'm going to sleep"){track("Manual")}
+           else Go("Review estimated nights"){page="Insights"}
            OutlinedButton({track("Nap")},Modifier.fillMaxWidth()){Text("Start a nap")}
-           Text(if(prefs.getBoolean("auto",false))"Automatic review enabled" else "Manual tracking")
+           Text(if(prefs.getBoolean("auto",false)&&canReviewUsage())"Automatic review enabled" else "Manual tracking")
            Plan(goal,time)
            done.take(7).forEach{n->History(n){selected=n.id;page="Report"}}
           }else{
@@ -200,7 +222,7 @@ class Main:ComponentActivity(){
         }
        }
       }
-      if(page!="Welcome")Row(Modifier.padding(8.dp).fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant,CircleShape).padding(4.dp)){
+      if(page !in setupPages)Row(Modifier.padding(8.dp).fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant,CircleShape).padding(4.dp)){
        tabs.forEach{tab->Box(Modifier.weight(1f).background(if(tab==page)MaterialTheme.colorScheme.primary else Color.Transparent,CircleShape).clickable{page=tab}.heightIn(min=50.dp),contentAlignment=Alignment.Center){Text(tab,fontSize=12.sp,color=if(tab==page)MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)}}
       }
      }

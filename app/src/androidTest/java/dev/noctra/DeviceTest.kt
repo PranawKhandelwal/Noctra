@@ -30,6 +30,9 @@ class DeviceTest {
  @Before fun onboard(){
   if(!app.prefs.getBoolean("ready",false)){
    button("Set up my nights")
+   button("Set wake times")
+   button("Choose tracking")
+   button("Continue to privacy")
    button("Save and continue")
   }
  }
@@ -95,10 +98,12 @@ class DeviceTest {
   val name="instrument-"+uid().take(6)
   ui.onNodeWithText("Mix name").performScrollTo().performTextInput(name)
   button("Save mix")
-  Assert.assertTrue(app.prefs.contains("mix/$name"))
+  ui.waitUntil(5000){app.prefs.contains("mix/$name")}
+  ui.onNodeWithText("Load · $name").assertExists()
   button("Delete selected mix")
   button("Confirm deletion")
-  Assert.assertFalse(app.prefs.contains("mix/$name"))
+  ui.waitUntil(5000){!app.prefs.contains("mix/$name")}
+  ui.onNodeWithText("Load · $name").assertDoesNotExist()
   button("Begin breathing")
   button("Stop now")
   ui.onNodeWithText("Begin breathing").assertExists()
@@ -124,10 +129,6 @@ class DeviceTest {
  @Test fun sessionLifecycle(){
   Assume.assumeTrue(app.packageName.endsWith(".sandbox"))
   Assert.assertTrue(runBlocking{app.q.nights().first().isEmpty()})
-  if(!app.prefs.getBoolean("ready",false)){
-   button("Set up my nights")
-   button("Save and continue")
-  }
   button("I'm going to sleep")
   button("Temporarily awake")
   button("Resume sleep")
