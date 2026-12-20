@@ -1,0 +1,11 @@
+[versions]
+kotlin="2.1.21"
+room="2.7.2"
+[plugins]
+android={id="com.android.application",version="8.10.1"}
+kotlin={id="org.jetbrains.kotlin.android",version.ref="kotlin"}
+compose={id="org.jetbrains.kotlin.plugin.compose",version.ref="kotlin"}
+ksp={id="com.google.devtools.ksp",version="2.1.21-2.0.1"}
+[libraries]
+room={module="androidx.room:room-ktx",version.ref="room"}
+compiler={module="androidx.room:room-compiler",version.ref="room"}
