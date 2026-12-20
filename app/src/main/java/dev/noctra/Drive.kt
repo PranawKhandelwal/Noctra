@@ -93,7 +93,7 @@ class Drive(private val token:String){
   rows.forEach{r->
    Text(r.name)
    if(pass.length>=12)Go("Preview cloud restore"){task{
-    val a=withContext(Dispatchers.IO){com.google.gson.Gson().fromJson(Vault.unpack(d.read(r),pass).decodeToString(),Archive::class.java)}
+    val a=withContext(Dispatchers.IO){decodeArchive(Vault.unpack(d.read(r),pass))}
     a.validate()
     preview(a)
     "Verified ${a.nights.size} windows, ${a.entries.size} entries and ${a.events.size} events. Merge above."

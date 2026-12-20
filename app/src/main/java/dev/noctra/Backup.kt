@@ -28,8 +28,22 @@ fun InputStream.bounded(limit:Int=ARCHIVE_LIMIT):ByteArray{
  }
  return result.toByteArray()
 }
+fun decodeArchive(raw:ByteArray):Archive{
+ val json=com.google.gson.JsonParser.parseString(raw.decodeToString()).asJsonObject
+ val schema=json.get("version").asInt
+ require(schema in 1..2)
+ if(schema==1){
+  json.getAsJsonArray("entries").forEach{item->
+   val row=item.asJsonObject
+   row.addProperty("notes","")
+   row.addProperty("vividness",0)
+  }
+  json.addProperty("version",2)
+ }
+ return Gson().fromJson(json,Archive::class.java).validate()
+}
 fun Archive.validate():Archive{
- require(version==1)
+ require(version==2)
  require(nights.map{it.id}.distinct().size==nights.size)
  require(entries.map{it.id}.distinct().size==entries.size)
  require(events.map{it.id}.distinct().size==events.size)
@@ -39,7 +53,7 @@ fun Archive.validate():Archive{
   require(it.source.isNotBlank())
   java.time.ZoneId.of(it.zone)
  }
- entries.forEach{require(it.id.isNotBlank()&&it.mood in 1..5)}
+ entries.forEach{require(it.id.isNotBlank()&&it.mood in 1..5&&it.vividness in 0..5&&it.notes.length<=ARCHIVE_LIMIT)}
  events.forEach{require(it.id.isNotBlank()&&it.at>=0&&it.kind.isNotBlank())}
  return this
 }
@@ -79,7 +93,7 @@ object Vault{
   status="Working…"
   status=try{withContext(Dispatchers.IO){job()}}catch(e:Exception){"Unable to complete. Check file, space and passphrase."}
  }}
- suspend fun snapshot(all:Boolean=false)=app.db.withTransaction{Archive(1,app.q.nights().first().filter{it.finish!=null},
+ suspend fun snapshot(all:Boolean=false)=app.db.withTransaction{Archive(2,app.q.nights().first().filter{it.finish!=null},
   if(journal||all)app.q.journal().first() else emptyList(),if(logs||all)app.q.since(0) else emptyList())}
  val create=rememberLauncherForActivityResult(CreateDocument("application/octet-stream")){uri->if(uri!=null)task{
   val full=snapshot()
@@ -95,7 +109,7 @@ object Vault{
  }}
  val read=rememberLauncherForActivityResult(OpenDocument()){uri->if(uri!=null)task{
   val bytes=requireNotNull(contentResolver.openInputStream(uri)).use{it.bounded()}
-  val a=Gson().fromJson(Vault.unpack(bytes,pass).decodeToString(),Archive::class.java)
+  val a=decodeArchive(Vault.unpack(bytes,pass))
   a.validate()
   preview=a
   "Verified · ${a.nights.size} windows, ${a.entries.size} entries, ${a.events.size} events"

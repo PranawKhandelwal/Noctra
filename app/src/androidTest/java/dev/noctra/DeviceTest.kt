@@ -31,6 +31,34 @@ class DeviceTest {
   ui.waitUntil(10000){ui.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()}
   ui.onNodeWithText(label).performScrollTo().performClick()
  }
+ @Test fun migrationPreservesDream()=runBlocking {
+  val name="migration-${uid()}.db"
+  val source=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().context.assets
+   .open("dev.noctra.Store/1.json").bufferedReader().use{it.readText()}
+  val entities=org.json.JSONObject(source).getJSONObject("database").getJSONArray("entities")
+  val sqlite=app.openOrCreateDatabase(name,0,null)
+  try{
+   for(i in 0 until entities.length()){
+    val entity=entities.getJSONObject(i)
+    val table=entity.getString("tableName")
+    fun create(record:org.json.JSONObject){
+     sqlite.execSQL(record.getString("createSql").replace("\${TABLE_NAME}",table))
+    }
+    create(entity)
+    val indices=entity.optJSONArray("indices")?:org.json.JSONArray()
+    for(j in 0 until indices.length())create(indices.getJSONObject(j))
+   }
+   sqlite.execSQL("INSERT INTO Entry (id,title,body,mood,tags,at) VALUES ('a','Dream','Ocean',4,'water',123)")
+   sqlite.version=1
+  }finally{sqlite.close()}
+  val upgraded=Room.databaseBuilder(app,Store::class.java,name).addMigrations(MIGRATION_1_2).build()
+  try{
+   val dream=upgraded.queries().journal().first().single()
+   Assert.assertEquals("Ocean",dream.body)
+   Assert.assertEquals(0,dream.vividness)
+   Assert.assertEquals("",dream.notes)
+  }finally{upgraded.close();app.deleteDatabase(name)}
+ }
  @Test fun detectionOptions(){
   Assume.assumeTrue(app.prefs.getBoolean("ready",false))
   ui.onNodeWithText("Settings").performClick()

@@ -151,12 +151,17 @@ import kotlin.math.*
   var title by remember{mutableStateOf(entry?.title.orEmpty())}
   var body by remember{mutableStateOf(entry?.body.orEmpty())}
   var tags by remember{mutableStateOf(entry?.tags.orEmpty())}
+  var notes by remember{mutableStateOf(entry?.notes.orEmpty())}
+  var vivid by remember{mutableIntStateOf(entry?.vividness?:0)}
   var mood by remember{mutableIntStateOf(entry?.mood?:3)}
   OutlinedTextField(title,{title=it},label={Text("Dream title")})
   OutlinedTextField(body,{body=it},label={Text("Dreams and notes")},minLines=4)
+  Dictate{body=(body+" "+it).trim()}
+  OutlinedTextField(notes,{notes=it},label={Text("Personal notes")},minLines=2)
+  Step("Vividness · "+if(vivid==0)"Unset" else "$vivid/5",vivid,0..5){vivid=it}
   OutlinedTextField(tags,{tags=it},label={Text("Tags")})
   Step("Morning mood · $mood/5",mood,1..5){mood=it}
-  Go("Save entry"){scope.launch{app.q.write(Entry(id,title,body,mood,tags))}}
+  Go("Save entry"){scope.launch{app.q.write(Entry(id,title,body,mood,tags,entry?.at?:now(),vivid,notes))}}
   if(entry!=null){
    var deleting by remember{mutableStateOf(false)}
    TextButton({if(deleting)scope.launch{app.q.remove(entry);id=uid()}else deleting=true}){Text(if(deleting)"Delete permanently?" else "Delete")}
@@ -165,7 +170,7 @@ import kotlin.math.*
  Go("New entry"){id=uid()}
  var query by remember{mutableStateOf("")}
  OutlinedTextField(query,{query=it},label={Text("Search journal")})
- entries.filter{(it.title+it.body+it.tags).contains(query,true)}.forEach{e->TextButton({id=e.id}){Text(stamp(e.at,"MMM d")+" · "+e.title)}}
+ entries.filter{(it.title+it.body+it.tags+it.notes+stamp(it.at,"yyyy-MM-dd")).contains(query,true)}.forEach{e->TextButton({id=e.id}){Text(stamp(e.at,"MMM d")+" · "+e.title)}}
 }
 
 

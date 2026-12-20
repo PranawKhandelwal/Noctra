@@ -22,6 +22,7 @@ android {
   testInstrumentationRunner="androidx.test.runner.AndroidJUnitRunner"
  }
  buildTypes { debug { applicationIdSuffix=".sandbox" } }
+ sourceSets["androidTest"].assets.srcDir("schemas")
  buildFeatures { compose=true }
 }
 ksp { arg("room.schemaLocation","$projectDir/schemas") }

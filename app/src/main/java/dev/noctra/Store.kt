@@ -30,7 +30,9 @@ fun Night.end()=correctedEnd?:finish?:now()
 @Entity(indices=[Index("at")])
 data class Event(@PrimaryKey val id:String=uid(),val at:Long=now(),val kind:String,val detail:String="",val origin:String="device",val zone:String=zone())
 @Entity
-data class Entry(@PrimaryKey val id:String,val title:String,val body:String,val mood:Int,val tags:String,val at:Long=now())
+data class Entry(@PrimaryKey val id:String,val title:String,val body:String,val mood:Int,val tags:String,val at:Long=now(),
+ @ColumnInfo(defaultValue="0") val vividness:Int=0,
+ @ColumnInfo(defaultValue="''") val notes:String="")
 @Dao interface Queries{
  @Query("SELECT * FROM Night WHERE rejected=0 ORDER BY start DESC") fun nights():Flow<List<Night>>
  @Query("SELECT * FROM Night WHERE slot=1") suspend fun running():Night?
@@ -47,12 +49,18 @@ data class Entry(@PrimaryKey val id:String,val title:String,val body:String,val 
  @Upsert suspend fun write(e:Entry)
  @Delete suspend fun remove(e:Entry)
 }
-@Database(entities=[Night::class,Event::class,Entry::class],version=1)
+val MIGRATION_1_2=object:androidx.room.migration.Migration(1,2){
+ override fun migrate(db:androidx.sqlite.db.SupportSQLiteDatabase){
+  db.execSQL("ALTER TABLE Entry ADD COLUMN vividness INTEGER NOT NULL DEFAULT 0")
+  db.execSQL("ALTER TABLE Entry ADD COLUMN notes TEXT NOT NULL DEFAULT ''")
+ }
+}
+@Database(entities=[Night::class,Event::class,Entry::class],version=2)
 abstract class Store:RoomDatabase(){abstract fun queries():Queries}
 val Context.app get()=applicationContext as Noctra
 val Context.prefs get()=getSharedPreferences("options",Context.MODE_PRIVATE)
 class Noctra:Application(){
- val db by lazy{Room.databaseBuilder(this,Store::class.java,"night.db").build()}
+ val db by lazy{Room.databaseBuilder(this,Store::class.java,"night.db").addMigrations(MIGRATION_1_2).build()}
  val q get()=db.queries()
  val scope=CoroutineScope(SupervisorJob()+Dispatchers.IO)
  override fun onCreate(){
