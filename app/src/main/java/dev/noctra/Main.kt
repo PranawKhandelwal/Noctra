@@ -50,8 +50,8 @@ val panel=RoundedCornerShape(25.dp)
  }
 }
 class Main:ComponentActivity(){
- override fun onCreate(state:Bundle?){
-  super.onCreate(state);enableEdgeToEdge()
+ override fun onCreate(savedInstanceState:Bundle?){
+  super.onCreate(savedInstanceState);enableEdgeToEdge()
   setContent{Shell()}
  }
  override fun onResume(){super.onResume();app.scope.launch{runCatching{app.reconcile();app.refresh()}.onFailure{prefs.edit().putString("error",it.message).apply()}}}
@@ -87,12 +87,12 @@ class Main:ComponentActivity(){
     Box(Modifier.fillMaxSize()){
      SpaceSky(top,base,light)
      Column(Modifier.safeDrawingPadding().fillMaxSize()){
-      Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(key(page){rememberScrollState()}).padding(20.dp),verticalArrangement=Arrangement.spacedBy(15.dp)){
+      key(page){
+      Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(15.dp)){
        Row(verticalAlignment=Alignment.CenterVertically){
         Text("N O C T R A",letterSpacing=2.sp,modifier=Modifier.weight(1f))
         if(page!="Welcome")TextButton({page=if(page=="Settings")"Home" else "Settings"}){Text(if(page=="Settings")"Done" else "Settings")}
        }
-       key(page){
         when(page){
          "Welcome"->{Spacer(Modifier.height(135.dp));Big("Understand your nights.");Text("Keep a private sleep diary offline. Phone activity can help estimate quiet periods. It cannot measure sleep stages.")
           Go("Set up my nights"){page="Settings"}}

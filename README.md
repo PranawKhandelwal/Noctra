@@ -2,7 +2,7 @@
 
 Understand your nights.
 
-Native Android development build for Android 10 and later. Package `dev.noctra`. This project is in development. Do not use the estimates for medical decisions or rely on this as your only copy of a journal.
+Native Android development build for Android 10 and later. Release package `dev.noctra`. Debug builds install separately as `dev.noctra.sandbox` and display as Noctra Lab. This project is in development. Do not use the estimates for medical decisions or rely on this as your only copy of a journal.
 
 ## Build and install
 
@@ -10,7 +10,10 @@ Open the folder containing settings.gradle.kts in Android Studio. Use a Gradle J
 
 ```powershell
 .\gradlew.bat testDebugUnitTest assembleDebug
-adb install -r app\build\outputs\apk\debug\app-debug.apk
+adb devices -l
+adb -s SERIAL install -r app\build\outputs\apk\debug\app-debug.apk
+.\gradlew.bat assembleDebugAndroidTest
+.\scripts\Test-Device.ps1 -Serial SERIAL -Model MODEL
 ```
 
 Use Android Studio's Generate Signed Bundle or APK for release. Generate a private upload key outside this repository, securely back it up, and use Play App Signing. Register the Play app signing certificate separately for Google identity. Verify release upgrades with the same signing identity. Review the Health Connect declaration, data safety disclosures, privacy policy and foreground media service declaration before distribution.
@@ -18,7 +21,7 @@ Use Android Studio's Generate Signed Bundle or APK for release. Generate a priva
 ## Optional Google setup
 
 1. Create or select a Google Cloud project and enable Google Drive API. Configure Google Auth Platform branding, support email, audience and test users. Configure identity scopes and https://www.googleapis.com/auth/drive.appdata only for Drive.
-2. Run `gradlew signingReport`. In that project register an Android OAuth client for dev.noctra and the debug SHA-1. Register each release signing SHA-1 for the same package.
+2. Run `gradlew signingReport`. In that project register an Android OAuth client for dev.noctra and the debug SHA-1. Register a separate dev.noctra.sandbox Android client for the debug certificate. Register each release signing SHA-1 for the same package.
 3. Create a Web application OAuth client in that project. Put its public client ID in the developer's user-level .gradle/gradle.properties as `NOCTRA_WEB_CLIENT_ID=...apps.googleusercontent.com`. Never include a client secret. Rebuild. Without the property the connection control is unavailable.
 4. Use a device with Google Play services. Open Settings and connect a test account. Supply a passphrase of at least 12 characters. Choose journal and activity inclusion explicitly. Upload, disconnect, reconnect on a second device and preview the backup before merging. Check counts and repeat to verify idempotence. Disconnect drops the in-memory authorization. Revoke the grant in Google Account permissions if desired.
 5. The private appDataFolder is hidden from normal Drive browsing. Delete individual files from the connected backup list. The listing currently covers up to 100 files. No unattended uploads run.

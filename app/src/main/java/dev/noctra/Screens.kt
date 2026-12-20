@@ -23,7 +23,7 @@ import kotlin.math.*
 @Composable fun Main.Options(){
  CardBox{
   Big("Tracking health")
-  val access=getSystemService(AppOpsManager::class.java).unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,android.os.Process.myUid(),packageName)==AppOpsManager.MODE_ALLOWED
+  val access=getSystemService(AppOpsManager::class.java).checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,android.os.Process.myUid(),packageName)==AppOpsManager.MODE_ALLOWED
   val nm=getSystemService(NotificationManager::class.java)
   var auto by remember{mutableStateOf(prefs.getBoolean("auto",false))}
   Text("Usage access reconstructs screen changes and app activity, including package names, over the previous 36 hours. Review runs periodically and when you return.")

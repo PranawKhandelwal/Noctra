@@ -1,0 +1,52 @@
+package dev.noctra
+
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
+import org.junit.*
+
+class DeviceTest {
+ @get:Rule val ui=createAndroidComposeRule<Main>()
+ private val app get()=ApplicationProvider.getApplicationContext<Noctra>()
+
+ @Test fun uniqueSlotAndRestart()=runBlocking {
+  val name="test-${uid()}.db"
+  fun open()=Room.databaseBuilder(app,Store::class.java,name).build()
+  val db=open()
+  try{
+   val q=db.queries()
+   val ids=(1..8).map{async(Dispatchers.IO){q.add(Night(start=now()))}}.awaitAll()
+   Assert.assertEquals(1,ids.count{it!=-1L})
+   val session=q.running()!!
+   db.close()
+   val reopened=open()
+   try{Assert.assertEquals(session,reopened.queries().running())}finally{reopened.close()}
+  }finally{db.close();app.deleteDatabase(name)}
+ }
+
+ private fun button(label:String){
+  ui.waitUntil(10000){ui.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()}
+  ui.onNodeWithText(label).performScrollTo().performClick()
+ }
+ @Test fun sessionLifecycle(){
+  Assume.assumeTrue(app.packageName.endsWith(".sandbox"))
+  Assume.assumeTrue(runBlocking{app.q.nights().first().isEmpty()})
+  if(!app.prefs.getBoolean("ready",false)){
+   button("Set up my nights")
+   button("Save and continue")
+  }
+  button("I'm going to sleep")
+  button("Temporarily awake")
+  button("Resume sleep")
+  ui.activityRule.scenario.recreate()
+  button("I'm awake")
+  ui.waitUntil(10000){ui.onAllNodesWithText("Morning report").fetchSemanticsNodes().isNotEmpty()}
+  runBlocking{
+   Assert.assertNull(app.q.running())
+   Assert.assertTrue(app.q.nights().first().single().finish!=null)
+  }
+ }
+}
