@@ -44,18 +44,17 @@ fun activity(events:List<Event>,start:Long,end:Long):ActivityStats{
   Big("Bedtime assistant")
   for((key,label) in listOf("weekday" to "Weekday","weekend" to "Weekend")){
    var wake by remember{mutableIntStateOf(prefs.getInt(key,420))}
-   Step("$label wake · ${clock(wake)}",wake,0..1439,15){wake=it;prefs.edit().putInt(key,it).apply()}
+   Step("$label wake · ${clock(wake)}",wake,0..1439,15){wake=it;prefs.edit().putInt(key,it).apply();planReminders()}
   }
   var wind by remember{mutableIntStateOf(prefs.getInt("wind",30))}
-  Step("Wind down · $wind min",wind,0..180,5){wind=it;prefs.edit().putInt("wind",it).apply()}
+  Step("Wind down · $wind min",wind,0..180,5){wind=it;prefs.edit().putInt("wind",it).apply();planReminders()}
   var routine by remember{mutableStateOf(prefs.getString("routine","").orEmpty())}
   OutlinedTextField(routine,{routine=it;prefs.edit().putString("routine",it).apply()},label={Text("Routine · one step per line")})
  }
 }
 @Composable fun Main.Plan(goal:Int,time:Long){
  val date=Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault())
- fun bedtime(d:LocalDate)=d.atStartOfDay(date.zone).plusMinutes(prefs.getInt(if(d.dayOfWeek.value>=6)"weekend" else "weekday",420).toLong()).minusMinutes(goal.toLong())
- val next=(0..2).map{bedtime(date.toLocalDate().plusDays(it.toLong()))}.first{it.isAfter(date)}
+ val next=schedule().upcoming(date)
  val at=next.toInstant().toEpochMilli()
  CardBox{
   Text("Wind down ${stamp(at-prefs.getInt("wind",30)*MIN)} · Bed ${stamp(at)}")

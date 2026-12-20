@@ -14,22 +14,36 @@ fun Context.notice(label:String):Notification.Builder{
  return Notification.Builder(this,"night").setSmallIcon(R.drawable.moon).setContentTitle(label).setContentIntent(openApp()).setOnlyAlertOnce(true)
 }
 suspend fun Noctra.track(command:String,expected:String?=null){
+ var finished:Night?=null
+ var began:Night?=null
+ val actionTime=now()
  if(command=="end")runCatching{reconcile()}
  db.withTransaction{
   val n=q.running()
   if(expected!=null&&n?.id!=expected)return@withTransaction
-  val t=now()
+  val t=actionTime
   when(command){
    "Manual","Nap"->if(n==null){
-    q.add(Night(start=t,source=command))
+    val row=Night(start=t,source=command)
+    q.add(row)
+    began=row
     q.log(Event(at=t,kind=command))
    }
    "end"->if(n!=null&&t>=n.start){
-    q.save(n.copy(finish=t,slot=null))
+    val row=n.copy(finish=t,slot=null)
+    q.save(row)
+    finished=row
     q.log(Event(at=t,kind="end"))
    }
    "pause","resume"->if(n!=null)q.log(Event(at=t,kind=command))
   }
+ }
+ began?.takeIf{it.source=="Nap"&&prefs.getBoolean("napReminder",false)}?.let{
+  enqueueReminder("nap",it.start+prefs.getInt("nap",20)*MIN,it.id)
+ }
+ finished?.let{
+  if(it.source=="Nap")androidx.work.WorkManager.getInstance(this).cancelUniqueWork("nap")
+  else if(prefs.getBoolean("summary",false))alert(11,"Morning report",duration(it.end()-it.begin())+" recorded · Review your night")
  }
  refresh()
  NightWidget().updateAll(this)

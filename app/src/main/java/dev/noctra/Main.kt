@@ -100,9 +100,10 @@ class Main:ComponentActivity(){
           Big("Your rhythm")
           var name by remember{mutableStateOf(prefs.getString("name","").orEmpty())}
           OutlinedTextField(name,{name=it;prefs.edit().putString("name",it).apply()},label={Text("Nickname (optional)")})
-          Step("Goal · ${duration(goal*MIN)}",goal,180..720,15){goal=it;prefs.edit().putInt("goal",it).apply()}
+          Step("Goal · ${duration(goal*MIN)}",goal,180..720,15){goal=it;prefs.edit().putInt("goal",it).apply();planReminders()}
           Go("Appearance · "+listOf("Dynamic","Midnight","Daylight","System")[theme]){theme=(theme+1)%4;prefs.edit().putInt("theme",theme).apply()}
           Schedule()
+          Reminders()
           Options()
           Go("Save and continue"){prefs.edit().putBoolean("ready",true).apply();page="Home"}
          }
@@ -132,6 +133,8 @@ class Main:ComponentActivity(){
           }else{
            val events by remember(active.id){app.q.events(active.start,Long.MAX_VALUE)}.collectAsStateWithLifecycle(emptyList())
            val paused=events.lastOrNull{it.kind=="pause"||it.kind=="resume"}?.kind=="pause"
+           val target=active.start+(if(active.source=="Nap")prefs.getInt("nap",20) else goal)*MIN
+           Text("Target · ${stamp(target)}")
            Text("Started ${stamp(active.start)}  ·  ${events.count{it.kind=="notification"}} notifications")
            active.wake?.let{Text("Possible wake time ${stamp(it)}")}
            Go(if(paused)"Resume sleep" else "Temporarily awake"){track(if(paused)"resume" else "pause")}

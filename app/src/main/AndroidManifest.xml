@@ -19,6 +19,12 @@
    <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
    <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget"/>
   </receiver>
+  <receiver android:name=".ClockChange" android:exported="false">
+   <intent-filter>
+    <action android:name="android.intent.action.TIME_SET"/>
+    <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+   </intent-filter>
+  </receiver>
   <receiver android:name=".Action" android:exported="false"/>
   <service android:name=".Sounds" android:foregroundServiceType="mediaPlayback" android:exported="false"/>
   <service android:name=".Tile" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:exported="true" android:icon="@drawable/moon">
