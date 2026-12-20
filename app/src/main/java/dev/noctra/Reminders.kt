@@ -44,7 +44,9 @@ fun Context.planReminders(){
  }
 }
 class ClockChange:BroadcastReceiver(){
- override fun onReceive(context:Context,intent:Intent){context.planReminders()}
+ override fun onReceive(context:Context,intent:Intent){
+  if(intent.action==Intent.ACTION_TIME_CHANGED||intent.action==Intent.ACTION_TIMEZONE_CHANGED)context.planReminders()
+ }
 }
 fun Context.alert(id:Int,title:String,body:String){
  val nm=getSystemService(NotificationManager::class.java)

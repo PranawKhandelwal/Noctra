@@ -4,6 +4,8 @@ import android.app.*
 import android.content.*
 import android.media.*
 import android.os.*
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -23,13 +25,31 @@ class Sounds:Service(){
  private val manager by lazy{getSystemService(AudioManager::class.java)}
  private val attributes=AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build()
  @Volatile private var audible=true
+ private lateinit var session:MediaSession
+ @Volatile private var paused=false
+ override fun onCreate(){
+  super.onCreate()
+  session=MediaSession(this,"Noctra")
+  session.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE,"Sleep soundscape").putString(MediaMetadata.METADATA_KEY_ARTIST,"Noctra").build())
+  session.setCallback(object:MediaSession.Callback(){
+   override fun onPlay(){if(manager.requestAudioFocus(focus)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED){paused=false;audible=true;state()}}
+   override fun onPause(){paused=true;manager.abandonAudioFocusRequest(focus);state()}
+   override fun onStop(){stopSelf()}
+  })
+ }
+ private fun state(){
+  val current=if(paused||!audible)PlaybackState.STATE_PAUSED else PlaybackState.STATE_PLAYING
+  session.setPlaybackState(PlaybackState.Builder().setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_STOP)
+   .setState(current,PlaybackState.PLAYBACK_POSITION_UNKNOWN,if(current==PlaybackState.STATE_PLAYING)1f else 0f).build())
+ }
  private val focus=AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(attributes)
-  .setOnAudioFocusChangeListener{audible=it>0;if(it==AudioManager.AUDIOFOCUS_LOSS)stopSelf()}.build()
+  .setOnAudioFocusChangeListener{audible=it>0;state();if(it==AudioManager.AUDIOFOCUS_LOSS)stopSelf()}.build()
  override fun onStartCommand(intent:Intent?,flags:Int,id:Int):Int{
   if(intent?.action=="stop"){stopSelf();return START_NOT_STICKY}
   val stop=PendingIntent.getService(this,0,Intent(this,Sounds::class.java).setAction("stop"),PendingIntent.FLAG_IMMUTABLE)
-  startForeground(7,notice("Noctra · Soundscape").addAction(Notification.Action.Builder(null,"Stop",stop).build()).build())
+  startForeground(7,notice("Noctra · Soundscape").setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(0)).addAction(Notification.Action.Builder(null,"Stop",stop).build()).build())
   if(manager.requestAudioFocus(focus)!=AudioManager.AUDIOFOCUS_REQUEST_GRANTED){stopSelf();return START_NOT_STICKY}
+  paused=false;audible=true;session.isActive=true;state()
   if(player==null)player=CoroutineScope(Dispatchers.IO).launch{
    val track=AudioTrack.Builder().setAudioAttributes(attributes).setAudioFormat(AudioFormat.Builder().setSampleRate(24000)
     .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build()).setBufferSizeInBytes(9600).build()
@@ -43,6 +63,7 @@ class Sounds:Service(){
     while(isActive){
      val left=end-SystemClock.elapsedRealtime()
      if(left<=0)break
+     if(paused||!audible){delay(200);continue}
      val v=DoubleArray(5){prefs.getFloat("v$it",if(it==0).4f else 0f).toDouble()}
      val gain=if(audible)min(1.0,left/20000.0) else 0.0
      for(i in block.indices){
@@ -59,7 +80,7 @@ class Sounds:Service(){
   }
   return START_NOT_STICKY
  }
- override fun onDestroy(){player?.cancel();manager.abandonAudioFocusRequest(focus);super.onDestroy()}
+ override fun onDestroy(){session.release();player?.cancel();manager.abandonAudioFocusRequest(focus);super.onDestroy()}
 }
 @Composable fun Main.Relax(){
  Big("Drift away")
@@ -68,7 +89,8 @@ class Sounds:Service(){
   var timer by remember{mutableIntStateOf(prefs.getInt("timer",30))}
   Step("Timer · $timer min",timer,5..180,5){timer=it;prefs.edit().putInt("timer",it).apply()}
   Go("Play mix"){startForegroundService(Intent(this@Relax,Sounds::class.java))}
-  Go("Stop sounds"){stopService(Intent(this@Relax,Sounds::class.java))}
+  val stopIntent=remember{Intent(this@Relax,Sounds::class.java)}
+  Go("Stop sounds"){stopService(stopIntent)}
  }
  Breathing()
 }

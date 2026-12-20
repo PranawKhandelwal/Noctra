@@ -19,7 +19,7 @@ android {
   resValue("string","web_client_id",providers.gradleProperty("NOCTRA_WEB_CLIENT_ID").orElse("").get())
   versionCode=2
   versionName="0.2"
-  testInstrumentationRunner="androidx.test.runner.AndroidJUnitRunner"
+  testInstrumentationRunner="dev.noctra.IsolatedRunner"
  }
  buildTypes { debug { applicationIdSuffix=".sandbox" } }
  sourceSets["androidTest"].assets.srcDir("schemas")

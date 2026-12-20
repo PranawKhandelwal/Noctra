@@ -28,6 +28,6 @@ if ($TestClass) {
  if ($TestClass -notmatch '^[a-zA-Z0-9._#]+$') {throw 'Invalid test name'}
  $filterArgs=@('-e','class',$TestClass)
 }
-$results=Invoke-TargetAdb shell am instrument -w @filterArgs dev.noctra.sandbox.test/androidx.test.runner.AndroidJUnitRunner
+$results=Invoke-TargetAdb shell am instrument -w @filterArgs dev.noctra.sandbox.test/dev.noctra.IsolatedRunner
 $results
 if (($results -join "`n") -notmatch 'OK \([1-9][0-9]* tests?\)') {throw 'Instrumentation failed'}

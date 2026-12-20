@@ -46,7 +46,7 @@ Android can delay review and stop processes. Usage history may be unavailable, a
 
 ## Verification
 
-Run `gradlew testDebugUnitTest assembleDebug assembleDebugAndroidTest lintDebug`. The PowerShell helper above checks the model and package before installation. The session lifecycle test requires an empty sandbox and creates a brief recorded window. Settings navigation tests require completed onboarding. Run tests in a dedicated debug installation. The migration test uses a disposable database created from the exported v1 schema. The device key test uses a temporary alias and fictitious local configuration without a network call.
+Run `gradlew testDebugUnitTest assembleDebug assembleDebugAndroidTest lintDebug`. The PowerShell helper above checks the model and package before installation. The instrumentation runner uses an in-memory Room database and separate test preferences. It runs onboarding before the first UI test. Run tests in a dedicated debug installation. The migration test uses a disposable database created from the exported v1 schema. The device key test uses a temporary alias and fictitious local configuration without a network call.
 
 ## Release gates
 

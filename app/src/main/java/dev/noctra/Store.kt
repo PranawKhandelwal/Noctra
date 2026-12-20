@@ -58,11 +58,11 @@ val MIGRATION_1_2=object:androidx.room.migration.Migration(1,2){
 @Database(entities=[Night::class,Event::class,Entry::class],version=2)
 abstract class Store:RoomDatabase(){abstract fun queries():Queries}
 val Context.app get()=applicationContext as Noctra
-val Context.prefs get()=getSharedPreferences("options",Context.MODE_PRIVATE)
+val Context.prefs get()=applicationContext.getSharedPreferences("options",Context.MODE_PRIVATE)
 fun Context.canReviewUsage()=getSystemService(AppOpsManager::class.java)
  .checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,android.os.Process.myUid(),packageName)==AppOpsManager.MODE_ALLOWED
-class Noctra:Application(){
- val db by lazy{Room.databaseBuilder(this,Store::class.java,"night.db").addMigrations(MIGRATION_1_2).build()}
+open class Noctra:Application(){
+ open val db by lazy{Room.databaseBuilder(this,Store::class.java,"night.db").addMigrations(MIGRATION_1_2).build()}
  val q get()=db.queries()
  val scope=CoroutineScope(SupervisorJob()+Dispatchers.IO)
  override fun onCreate(){

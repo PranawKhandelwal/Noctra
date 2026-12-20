@@ -27,6 +27,12 @@ class DeviceTest {
   }finally{db.close();app.deleteDatabase(name)}
  }
 
+ @Before fun onboard(){
+  if(!app.prefs.getBoolean("ready",false)){
+   button("Set up my nights")
+   button("Save and continue")
+  }
+ }
  private fun button(label:String){
   ui.waitUntil(10000){ui.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()}
   ui.onNodeWithText(label).performScrollTo().performClick()
@@ -117,7 +123,7 @@ class DeviceTest {
  }
  @Test fun sessionLifecycle(){
   Assume.assumeTrue(app.packageName.endsWith(".sandbox"))
-  Assume.assumeTrue(runBlocking{app.q.nights().first().isEmpty()})
+  Assert.assertTrue(runBlocking{app.q.nights().first().isEmpty()})
   if(!app.prefs.getBoolean("ready",false)){
    button("Set up my nights")
    button("Save and continue")
