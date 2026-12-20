@@ -31,6 +31,20 @@ class DeviceTest {
   ui.waitUntil(10000){ui.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()}
   ui.onNodeWithText(label).performScrollTo().performClick()
  }
+ @Test fun relaxControls(){
+  Assume.assumeTrue(app.prefs.getBoolean("ready",false))
+  ui.onNodeWithText("Relax").performClick()
+  val name="instrument-"+uid().take(6)
+  ui.onNodeWithText("Mix name").performScrollTo().performTextInput(name)
+  button("Save mix")
+  Assert.assertTrue(app.prefs.contains("mix/$name"))
+  button("Delete selected mix")
+  button("Confirm deletion")
+  Assert.assertFalse(app.prefs.contains("mix/$name"))
+  button("Begin breathing")
+  button("Stop now")
+  ui.onNodeWithText("Begin breathing").assertExists()
+ }
  @Test fun privacyControls(){
   Assume.assumeTrue(app.prefs.getBoolean("ready",false))
   ui.onNodeWithText("Settings").performClick()

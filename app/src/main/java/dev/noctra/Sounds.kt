@@ -63,29 +63,11 @@ class Sounds:Service(){
 @Composable fun Main.Relax(){
  Big("Drift away")
  CardBox{
-  voices.forEachIndexed{i,s->
-   var v by remember{mutableFloatStateOf(prefs.getFloat("v$i",if(i==0).4f else 0f))}
-   Text(s)
-   Slider(v,{v=it;prefs.edit().putFloat("v$i",it).apply()})
-  }
+  Mixer()
   var timer by remember{mutableIntStateOf(prefs.getInt("timer",30))}
   Step("Timer · $timer min",timer,5..180,5){timer=it;prefs.edit().putInt("timer",it).apply()}
   Go("Play mix"){startForegroundService(Intent(this@Relax,Sounds::class.java))}
   Go("Stop sounds"){stopService(Intent(this@Relax,Sounds::class.java))}
  }
- CardBox{
-  Big("Breathe")
-  var pattern by remember{mutableIntStateOf(0)}
-  var running by remember{mutableStateOf(false)}
-  var elapsed by remember{mutableIntStateOf(0)}
-  val steps=listOf(listOf(4,0,6,0),listOf(4,4,4,4),listOf(4,7,8,0))[pattern]
-  LaunchedEffect(running,pattern){elapsed=0;while(running&&elapsed<120){delay(1000);elapsed++};running=false}
-  val phase=steps.runningFold(0,Int::plus).drop(1).indexOfFirst{it>elapsed%steps.sum()}
-  if(running){
-   val size by androidx.compose.animation.core.animateDpAsState(if(phase<2)150.dp else 75.dp,androidx.compose.animation.core.tween(steps[phase]*1000),label="breath")
-   Box(Modifier.fillMaxWidth().height(160.dp),contentAlignment=Alignment.Center){Box(Modifier.size(size).background(lilac.copy(.45f),CircleShape));Text(listOf("Inhale","Hold","Exhale","Hold")[phase])}
-  }else Go(listOf("Gentle · 4–6","Box · 4–4–4–4","4–7–8")[pattern]){pattern=(pattern+1)%3}
-  Go(if(running)"Stop" else "Begin two minutes"){running=!running}
- }
+ Breathing()
 }
-
