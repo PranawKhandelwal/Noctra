@@ -16,7 +16,6 @@ android {
   applicationId="dev.noctra"
   minSdk=29
   targetSdk=36
-  resValue("string","web_client_id",providers.gradleProperty("NOCTRA_WEB_CLIENT_ID").orElse("").get())
   versionCode=2
   versionName="0.2"
   testInstrumentationRunner="dev.noctra.IsolatedRunner"
@@ -45,12 +44,3 @@ dependencies {
  implementation("androidx.glance:glance-appwidget:1.1.1")
  implementation("androidx.health.connect:connect-client:1.1.0")
 }
-dependencies {
- implementation("com.google.android.gms:play-services-auth:21.3.0")
- implementation("androidx.credentials:credentials:1.5.0")
- implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
- implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
- implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
-}
-
-

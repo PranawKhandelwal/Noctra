@@ -1,6 +1,8 @@
 package dev.noctra
 
 import java.io.*
+import android.content.Context
+import android.content.Intent
 import java.util.zip.*
 import java.security.SecureRandom
 import javax.crypto.*
@@ -80,6 +82,12 @@ object Vault{
   return GZIPInputStream(raw.inputStream()).use{it.bounded()}
  }
 }
+class LocalCreate:CreateDocument("application/octet-stream"){
+ override fun createIntent(context:Context,input:String)=super.createIntent(context,input).putExtra(Intent.EXTRA_LOCAL_ONLY,true)
+}
+class LocalOpen:OpenDocument(){
+ override fun createIntent(context:Context,input:Array<String>)=super.createIntent(context,input).putExtra(Intent.EXTRA_LOCAL_ONLY,true)
+}
 @Composable fun Main.Backup(){
  val scope=rememberCoroutineScope()
  var pass by remember{mutableStateOf("")}
@@ -95,7 +103,7 @@ object Vault{
  }}
  suspend fun snapshot(all:Boolean=false)=app.db.withTransaction{Archive(2,app.q.nights().first().filter{it.finish!=null},
   if(journal||all)app.q.journal().first() else emptyList(),if(logs||all)app.q.since(0) else emptyList())}
- val create=rememberLauncherForActivityResult(CreateDocument("application/octet-stream")){uri->if(uri!=null)task{
+ val create=rememberLauncherForActivityResult(LocalCreate()){uri->if(uri!=null)task{
   val full=snapshot()
   val since=if(days==0||format=="noctra")0L else now()-days*1440*MIN
   val a=full.copy(nights=full.nights.filter{it.end()>=since},entries=full.entries.filter{it.at>=since},events=full.events.filter{it.at>=since})
@@ -105,9 +113,14 @@ object Vault{
    else->Vault.pack(Gson().toJson(a).toByteArray(),pass)
   }
   requireNotNull(contentResolver.openOutputStream(uri,"wt")).use{it.write(bytes)}
-  "Saved ${a.nights.size} completed sessions"
+  if(format=="noctra"){
+   val saved=requireNotNull(contentResolver.openInputStream(uri)).use{it.bounded()}
+   check(bytes.contentEquals(saved))
+   check(decodeArchive(Vault.unpack(saved,pass))==a)
+  }
+  if(format=="noctra")"Verified local backup · ${a.nights.size} completed sessions" else "Exported ${a.nights.size} completed sessions"
  }}
- val read=rememberLauncherForActivityResult(OpenDocument()){uri->if(uri!=null)task{
+ val read=rememberLauncherForActivityResult(LocalOpen()){uri->if(uri!=null)task{
   val bytes=requireNotNull(contentResolver.openInputStream(uri)).use{it.bounded()}
   val a=decodeArchive(Vault.unpack(bytes,pass))
   a.validate()
@@ -122,7 +135,16 @@ object Vault{
   OutlinedTextField(pass,{pass=it;preview=null},visualTransformation=PasswordVisualTransformation(),label={Text("Passphrase · 12+ characters")})
   if(pass.length>=12){
    Go("Encrypted backup"){format="noctra";create.launch("night.noctra")}
-   Go("Preview restore"){read.launch(arrayOf("*/*"))}
+   Go("Preview restore"){preview=null;read.launch(arrayOf("*/*"))}
+   val recovery=File(filesDir,"before-restore.noctra")
+   if(recovery.exists())Go("Preview previous local snapshot"){
+    preview=null
+    task{
+     val archive=decodeArchive(Vault.unpack(recovery.inputStream().use{it.bounded()},pass))
+     preview=archive
+     "Verified snapshot · ${archive.nights.size} windows, ${archive.entries.size} entries, ${archive.events.size} events"
+    }
+   }
   }
   Go("Export range · "+if(days==0)"All dates" else "Last $days days"){days=when(days){0->7;7->30;30->365;else->0}}
   Go("Export JSON"){format="json";create.launch("night.json")}
@@ -139,7 +161,6 @@ object Vault{
    preview=null
    "Merged"
   }}}
-  Cloud(pass,journal,logs,{snapshot()}){preview=it}
  }
 }
 

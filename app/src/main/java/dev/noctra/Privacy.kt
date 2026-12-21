@@ -66,7 +66,7 @@ fun Main.authenticate(onError:(String)->Unit,onSuccess:()->Unit):CancellationSig
  var confirm by remember{mutableStateOf(false)}
  CardBox{
   Big("Privacy")
-  Text("Sessions, activity and journal entries live in this app’s local storage. Google backups and exported files are separate copies.")
+  Text("Sessions, activity and journal entries live in this app’s local storage. Local backup files and exports are separate copies.")
   Text("App lock protects screens and journal access with Android biometrics or device credentials. It blocks screenshots. Notification and widget controls remain available.")
   Go(if(protected)"Turn off app lock" else "Protect app and journal"){
    authenticate({message=it}){
@@ -82,7 +82,7 @@ fun Main.authenticate(onError:(String)->Unit,onSuccess:()->Unit):CancellationSig
  }
  if(confirm)AlertDialog(onDismissRequest={confirm=false},
   title={Text("Permanently erase this installation?")},
-  text={Text("Deletes sessions, active timers, activity, journals, settings and recovery snapshots. The app will close. Drive, Health Connect and exported files are untouched.")},
+  text={Text("Deletes sessions, active timers, activity, journals, settings and recovery snapshots. The app will close. Health Connect and exported files are untouched.")},
   dismissButton={TextButton({confirm=false}){Text("Cancel")}},
   confirmButton={TextButton({
    confirm=false

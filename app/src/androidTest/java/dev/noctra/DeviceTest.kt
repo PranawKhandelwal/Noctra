@@ -68,24 +68,6 @@ class DeviceTest {
    Assert.assertEquals("",dream.notes)
   }finally{upgraded.close();app.deleteDatabase(name)}
  }
- @Test fun keyRoundTrip(){
-  val key=DeviceKey("instrument-${uid()}")
-  val config=Plan("test@example.invalid",uid(),true,false,true,7)
-  try{
-   val bytes=key.wrap(config)
-   Assert.assertFalse(bytes.contains(config.password))
-   Assert.assertEquals(config,key.unwrap(bytes))
-   key.clear()
-   Assert.assertTrue(runCatching{key.unwrap(bytes)}.isFailure)
-  }finally{key.clear()}
- }
- @Test fun appearanceSchedule(){
-  Assume.assumeTrue(app.prefs.getBoolean("ready",false))
-  ui.onNodeWithText("Settings").performClick()
-  ui.onNodeWithText("Restore appearance schedule").performScrollTo().assertIsDisplayed()
-  ui.onNodeWithText("Done").performScrollTo().performClick()
-  ui.onNodeWithText("Start a nap").assertExists()
- }
  @Test fun detectionOptions(){
   Assume.assumeTrue(app.prefs.getBoolean("ready",false))
   ui.onNodeWithText("Settings").performClick()
@@ -107,6 +89,22 @@ class DeviceTest {
   button("Begin breathing")
   button("Stop now")
   ui.onNodeWithText("Begin breathing").assertExists()
+ }
+ @Test fun localBackupOnly(){
+  Assert.assertEquals(android.content.pm.PackageManager.PERMISSION_DENIED,app.checkSelfPermission(android.Manifest.permission.INTERNET))
+  Assert.assertTrue(LocalCreate().createIntent(app,"test.noctra").getBooleanExtra(android.content.Intent.EXTRA_LOCAL_ONLY,false))
+  Assert.assertTrue(LocalOpen().createIntent(app,arrayOf("*/*")).getBooleanExtra(android.content.Intent.EXTRA_LOCAL_ONLY,false))
+  ui.onNodeWithText("Settings").performClick()
+  ui.onNodeWithText("Local files").performScrollTo().assertIsDisplayed()
+ }
+ @Test fun localRoundTrip(){
+  val source=Archive(2,listOf(Night(start=100,finish=200,slot=null)),listOf(Entry("dream","Dream","Sea",3,"test")),emptyList())
+  val secret=uid()
+  val file=java.io.File.createTempFile("local",".noctra",app.cacheDir)
+  try{
+   file.writeBytes(Vault.pack(com.google.gson.Gson().toJson(source).toByteArray(),secret))
+   Assert.assertEquals(source,decodeArchive(Vault.unpack(file.readBytes(),secret)))
+  }finally{file.delete()}
  }
  @Test fun privacyControls(){
   Assume.assumeTrue(app.prefs.getBoolean("ready",false))

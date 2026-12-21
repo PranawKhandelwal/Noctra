@@ -45,7 +45,7 @@ val setupPages=listOf("Welcome","Goals","Routine","Tracking","Storage")
 }
 @Composable fun Main.StorageChoice(done:()->Unit){
  Big("Keep your diary private")
- Text("Sessions and dreams stay on this phone by default. You can export files or connect Google later in Settings.")
+ Text("Sessions and dreams stay on this phone. You can save an encrypted local backup or restore one in Settings.")
  Go("Save and continue",done)
  var show by rememberSaveable{mutableStateOf(false)}
  TextButton({show=!show}){Text(if(show)"Close backup settings" else "Optional backup and restore")}
