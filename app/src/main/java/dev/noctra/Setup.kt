@@ -36,7 +36,7 @@ val setupPages=listOf("Welcome","Goals","Routine","Tracking","Storage")
   else Text("Usage access enabled")
   if(!usage)Text("You can continue manually until access is enabled.")
  }
- Text("Optional notifications show a running timer, quick controls and reminders.")
+ Text("Allow notifications for a running timer and quick controls.")
  if(!notify)TextButton({
   if(android.os.Build.VERSION.SDK_INT>=33)requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"),1)
   else startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,packageName))

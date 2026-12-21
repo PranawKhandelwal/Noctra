@@ -88,7 +88,7 @@ class ReminderWorker(c:Context,p:WorkerParameters):CoroutineWorker(c,p){
 }
 @Composable fun Main.Reminders(){
  CardBox{
-  Big("Reminders")
+  Title("Notifications")
   Text("Delivery depends on Android scheduling and notification access. Use a separate alarm for a time-critical wake-up.")
   Option("bed","Bedtime"){planReminders()}
   Option("windDown","Wind down"){planReminders()}

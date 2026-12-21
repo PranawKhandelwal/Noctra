@@ -16,7 +16,7 @@ val defaults=listOf(5,9,17,21)
 fun Main.hours()=periods.mapIndexed{i,key->prefs.getInt(key,defaults[i])}
 @Composable fun Main.Appearance(change:()->Unit){
  CardBox{
-  Big("Appearance")
+  Title("Theme timing")
   val values=hours()
   periods.forEachIndexed{i,k->
    val hour=values[i]

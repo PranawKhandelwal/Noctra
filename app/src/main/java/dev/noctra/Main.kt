@@ -29,13 +29,7 @@ fun stamp(t:Long,pattern:String="HH:mm")=Instant.ofEpochMilli(t).atZone(ZoneId.s
 fun duration(ms:Long)=if(ms in 1 until MIN)"<1 min" else "${ms/MIN/60}h ${ms/MIN%60}m"
 val peach=Color(0xffffd4b9)
 val lilac=Color(0xffc6bcff)
-val panel=RoundedCornerShape(25.dp)
-@Composable fun CardBox(block:@Composable ColumnScope.()->Unit){
- Column(Modifier.fillMaxWidth().background(Color.White.copy(.075f),panel).border(1.dp,Color.White.copy(.13f),panel).padding(19.dp),verticalArrangement=Arrangement.spacedBy(10.dp),content=block)
-}
-@Composable fun Big(s:String)=Text(s,fontSize=29.sp,lineHeight=35.sp)
-@Composable fun Go(s:String,action:()->Unit)=Button(action,Modifier.fillMaxWidth().heightIn(min=50.dp)){Text(s)}
-@Composable fun Main.SpaceSky(top:Color,base:Color,light:Boolean,animate:Boolean){
+@Composable fun Main.SpaceSky(top:Color,base:Color,light:Boolean,animate:Boolean,landscape:Boolean){
  val life=androidx.lifecycle.compose.LocalLifecycleOwner.current
  var phase by remember{mutableFloatStateOf(0f)}
  LaunchedEffect(life,animate){
@@ -50,7 +44,8 @@ val panel=RoundedCornerShape(25.dp)
   val r=Random(55)
   val w=size.width
   val horizon=minOf(size.height*.44f,420.dp.toPx())
-  val m=Offset(w*.82f,horizon*.48f)
+  val m=Offset(w*.85f,if(landscape)128.dp.toPx() else 0f)
+  if(!landscape)return@Canvas
   val radius=30.dp.toPx()
   drawCircle(Brush.radialGradient(listOf(peach.copy(.45f),Color.Transparent),m,radius*4),radius*4,m)
   val t=if(animate)phase else 0f
@@ -102,44 +97,63 @@ class Main:ComponentActivity(){
  @Composable fun Shell(){
   val nights by remember{app.q.nights()}.collectAsStateWithLifecycle(emptyList())
   val active=nights.find{it.finish==null}
-  val done=nights.filter{it.finish!=null}
+  val done=remember(nights){nights.filter{it.finish!=null}.sortedByDescending{it.end()}}
   var page by rememberSaveable{mutableStateOf(if(prefs.getBoolean("ready",false))"Home" else "Welcome")}
   var selected by rememberSaveable{mutableStateOf("")}
   var theme by remember{mutableStateOf(prefs.getInt("theme",0))}
   var goal by remember{mutableIntStateOf(prefs.getInt("goal",480))}
   var time by remember{mutableLongStateOf(now())}
   val life=androidx.lifecycle.compose.LocalLifecycleOwner.current
-  LaunchedEffect(life){life.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED){while(true){time=now();delay(1000)}}}
+  LaunchedEffect(life,page){life.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED){while(true){time=now();delay(if(page=="Sleep"||page=="Home")1000 else 30000)}}}
   val hour=stamp(time,"H").toInt()
   var revision by remember{mutableIntStateOf(0)}
   val schedule=remember(revision){hours()}
   val motion=remember(revision,page){!prefs.getBoolean("reduce",false)&&!prefs.getBoolean("savePower",false)&&!getSystemService(android.os.PowerManager::class.java).isPowerSaveMode}
   val light=active==null&&(theme==2||theme==3&&!isSystemInDarkTheme()||theme==0&&hour in schedule[1] until schedule[2])
   val top by animateColorAsState(when{
-   light->Color(0xffb5d6ff)
+   light->Color(0xffd8e7ff)
    active!=null||theme!=0->Color(0xff222854)
    hour in schedule[0] until schedule[1]||page=="Report"->Color(0xff945b74)
-   hour in schedule[2] until schedule[3]->Color(0xff633d82)
+   hour in schedule[2] until schedule[3]->Color(0xff483265)
    else->Color(0xff202851)
   },animationSpec=androidx.compose.animation.core.tween(if(motion)1600 else 0),label="sky")
-  val base=if(light)Color(0xffeef5ff)else Color(0xff090e24)
+  val base=if(light)Color(0xfff0f4fc)else Color(0xff0e1528)
   val scope=rememberCoroutineScope()
   val snack=remember{SnackbarHostState()}
   fun runTask(f:suspend ()->Unit){scope.launch{try{f()}catch(e:Exception){snack.showSnackbar(e.message?:"Unable to complete action")}}}
   fun track(key:String){runTask{app.track(key);if(key=="end"){selected=active?.id.orEmpty();page="Report"}else page="Sleep"}}
-  val tabs=listOf("Home","Insights","Sleep","Relax","Journal")
-  BackHandler(page!="Home"&&page!="Welcome"){page=if(page in setupPages)setupPages[setupPages.indexOf(page)-1] else "Home"}
-  MaterialTheme(colorScheme=if(light)lightColorScheme(primary=Color(0xff42377f)) else darkColorScheme(primary=lilac,background=base)){
-   CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground){
-    Box(Modifier.fillMaxSize()){
-     SpaceSky(top,base,light,motion&&page in listOf("Welcome","Home","Sleep"))
-     Column(Modifier.safeDrawingPadding().fillMaxSize()){
+  var parent by rememberSaveable{mutableStateOf("Home")}
+  var origin by rememberSaveable{mutableStateOf("Home")}
+  fun go(next:String){
+   if(next==page)return
+   if(next=="Settings")origin=page
+   if(next in settingPages&&page !in settingPages)parent=page
+   if(next=="Report")parent=page
+   page=next
+  }
+  fun back(){
+   page=when(page){
+    in setupPages->setupPages[(setupPages.indexOf(page)-1).coerceAtLeast(0)]
+    "Access","Detection"->"Tracking settings"
+    "Settings"->origin
+    in settingPages,"Report"->parent
+    else->"Home"
+   }
+  }
+  fun open(id:String){selected=id;go("Report")}
+  fun setTheme(index:Int){theme=index;prefs.edit().putInt("theme",index).apply()}
+  BackHandler(page!="Home"&&page!="Welcome"){back()}
+  val colors=if(light)lightColorScheme(primary=Color(0xff5246ba),background=base,onBackground=darkInk,surface=Color.White,onSurface=darkInk)
+   else darkColorScheme(primary=lilac,background=base,onBackground=Color(0xfff6f7ff),surface=Color(0xff192039),onSurface=Color.White,onPrimary=Color(0xff22184e))
+  MaterialTheme(colorScheme=colors){
+   CompositionLocalProvider(LocalContentColor provides colors.onBackground){
+    Box(Modifier.fillMaxSize().background(base)){
+     val landscape=page in listOf("Home","Welcome","Sleep")
+     SpaceSky(if(landscape)top else lerp(top,base,.75f),base,light,motion&&landscape,landscape)
+     Column(Modifier.safeDrawingPadding().fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally){
       key(page){
-      Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(15.dp)){
-       Row(verticalAlignment=Alignment.CenterVertically){
-        Text("N O C T R A",letterSpacing=2.sp,modifier=Modifier.weight(1f))
-        if(page !in setupPages)TextButton({page=if(page=="Settings")"Home" else "Settings"}){Text(if(page=="Settings")"Done" else "Settings")}
-       }
+       Column(Modifier.weight(1f).widthIn(max=620.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal=20.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
+        Header(page,::back){go("Settings")}
         when(page){
          "Welcome"->{Spacer(Modifier.height(135.dp));Big("Understand your nights.");Text("Keep a private sleep diary offline. Phone activity can help estimate quiet periods. It cannot measure sleep stages.")
           Go("Set up my nights"){page="Goals"}}
@@ -160,71 +174,32 @@ class Main:ComponentActivity(){
           Text("4 of 4")
           StorageChoice{prefs.edit().putBoolean("ready",true).apply();page="Home"}
          }
-         "Goals","Settings"->{
-          if(page=="Goals")Text("1 of 4")
-          Big("Your rhythm")
-          var name by remember{mutableStateOf(prefs.getString("name","").orEmpty())}
-          OutlinedTextField(name,{name=it;prefs.edit().putString("name",it).apply()},label={Text("Nickname (optional)")})
-          Step("Goal · ${duration(goal*MIN)}",goal,180..720,15){goal=it;prefs.edit().putInt("goal",it).apply();planReminders()}
-          Go("Appearance · "+listOf("Dynamic","Midnight","Daylight","System")[theme]){theme=(theme+1)%4;prefs.edit().putInt("theme",theme).apply()}
-          if(page=="Goals")Go("Set wake times"){page="Routine"}
-          else{
-          Appearance{revision++}
-          Schedule()
-          Reminders()
-          Options()
-          Go("Done with settings"){page="Home"}
+         "Goals"->{
+          Small("1 of 4")
+          Big("Your sleep goal")
+          Profile(goal){goal=it}
+          CardBox{
+           Title("Appearance")
+           Segments(listOf("Auto","Dark","Light","System"),theme,::setTheme)
+           Small("Auto follows the time of day. During sleep sessions, the screen always switches to dark.")
           }
+          Go("Set wake times"){page="Routine"}
          }
-         "Home","Sleep"->{
-          Text(stamp(time,"EEEE, d MMMM"))
-          Column(Modifier.fillMaxWidth(.72f)){
-          Big(if(active!=null)"Rest easy" else if(page=="Sleep")"A little time for you" else (if(hour<12)"Good morning" else if(hour<17)"Good afternoon" else "Good evening")+prefs.getString("name","")?.takeIf{it.isNotBlank()}?.let{", $it"}.orEmpty())
-          }
-          val last=done.firstOrNull{it.source!="Nap"}
-          val ms=if(active!=null)time-active.start else last?.let{it.end()-it.begin()}?:0L
-          val progress by animateFloatAsState((ms.toFloat()/(goal*MIN)).coerceIn(0f,1f),label="goal")
-          Box(Modifier.align(Alignment.CenterHorizontally).size(226.dp),contentAlignment=Alignment.Center){
-           Canvas(Modifier.fillMaxSize().padding(10.dp)){
-            drawCircle(lilac.copy(.22f),style=Stroke(9.dp.toPx()))
-            drawArc(Brush.sweepGradient(listOf(lilac,peach,lilac)),-90f,360f*progress,false,style=Stroke(9.dp.toPx(),cap=StrokeCap.Round))
-           }
-           Column(horizontalAlignment=Alignment.CenterHorizontally){
-            Text(if(active!=null)"Elapsed" else "Last night logged")
-            Big(if(active==null&&last==null)"—" else duration(ms))
-            Text("Goal  "+duration(goal*MIN))
-           }
-          }
-          if(active==null){
-           if(prefs.getInt("mode",0)!=1||!canReviewUsage()||page=="Sleep")Go("I'm going to sleep"){track("Manual")}
-           else Go("Review estimated nights"){page="Insights"}
-           OutlinedButton({track("Nap")},Modifier.fillMaxWidth()){Text("Start a nap")}
-           Text(if(prefs.getBoolean("auto",false)&&canReviewUsage())"Automatic review enabled" else "Manual tracking")
-           Plan(goal,time)
-           done.take(7).forEach{n->History(n){selected=n.id;page="Report"}}
-          }else{
-           val events by remember(active.id){app.q.events(active.start,Long.MAX_VALUE)}.collectAsStateWithLifecycle(emptyList())
-           val paused=events.lastOrNull{it.kind=="pause"||it.kind=="resume"}?.kind=="pause"
-           Bedside(time)
-           val target=active.start+(if(active.source=="Nap")prefs.getInt("nap",20) else goal)*MIN
-           Text("Target · ${stamp(target)}")
-           if(Sounds.playing)Text("Ambient mix · ${((Sounds.until-android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0)/MIN)+1} min remaining")
-           Text("Started ${stamp(active.start)}  ·  ${events.count{it.kind=="notification"}} notifications")
-           active.wake?.let{Text("Possible wake time ${stamp(it)}")}
-           Go(if(paused)"Resume sleep" else "Temporarily awake"){track(if(paused)"resume" else "pause")}
-           Go("I'm awake"){track("end")}
-          }
-         }
-         "Insights"->Insights(done,goal){selected=it;page="Report"}
-         "Report"->done.find{it.id==selected}?.let{n->Report(n,goal){page=it}}?:Text("No completed session selected.")
+         "Settings"->SettingsIndex(goal,theme,::go)
+         in settingPages->SettingsDetail(page,goal,theme,{goal=it},::setTheme,{revision++},::go)
+         "Home","Sleep"->Hub(page,time,goal,done,active,{key->
+          if(key=="end")parent="Home"
+          track(key)
+         },::go,::open)
+         "Insights"->Insights(done,goal,::open)
+         "Report"->done.find{it.id==selected}?.let{n->Report(n,goal){go(it)}}?:Small("No completed session selected.")
          "Journal"->Journal(selected.ifEmpty{done.firstOrNull()?.id.orEmpty()})
          "Relax"->Relax()
         }
+        Spacer(Modifier.height(10.dp))
        }
       }
-      if(page !in setupPages)Row(Modifier.padding(8.dp).fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant,CircleShape).padding(4.dp)){
-       tabs.forEach{tab->Box(Modifier.weight(1f).background(if(tab==page)MaterialTheme.colorScheme.primary else Color.Transparent,CircleShape).clickable{page=tab}.heightIn(min=50.dp),contentAlignment=Alignment.Center){Text(tab,fontSize=12.sp,color=if(tab==page)MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)}}
-      }
+      if(page in tabs)Dock(page){selected="";go(it)}
      }
      SnackbarHost(snack,Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
     }
@@ -232,6 +207,3 @@ class Main:ComponentActivity(){
   }
  }
 }
-
-
-

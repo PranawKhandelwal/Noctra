@@ -20,49 +20,6 @@ import kotlin.math.*
   TextButton({set(v+step)},enabled=v+step<=range.last){Text("+")}
  }
 }
-@Composable fun Main.Options(){
- CardBox{
-  Big("Tracking health")
-  var access by remember{mutableStateOf(canReviewUsage())}
-  androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME){access=canReviewUsage()}
-  val nm=getSystemService(NotificationManager::class.java)
-  var auto by remember{mutableStateOf(prefs.getBoolean("auto",false))}
-  Text("Usage access reconstructs screen changes and app activity, including package names, over the previous 36 hours. Review runs periodically and when you return.")
-  Go(if(access)"Manage usage access" else "Grant usage access"){startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))}
-  Go(if(auto)"Turn off automatic review" else "Enable automatic review"){auto=!auto;prefs.edit().putBoolean("auto",auto).putInt("mode",if(auto)2 else 0).apply();app.scope.launch{app.reconcile()}}
-  Text("Allow notifications for elapsed time and sleep controls.")
-  Go(if(nm.areNotificationsEnabled())"Manage controls" else "Allow sleep controls"){
-   if(android.os.Build.VERSION.SDK_INT>=33&&!nm.areNotificationsEnabled())requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"),1)
-   else startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,packageName))
-  }
-  Text("Optional notification access records package and time, excluding ongoing posts. Message text is never saved.")
-  Go(if(nm.isNotificationListenerAccessGranted(ComponentName(this@Options,Listener::class.java)))"Manage listener" else "Set up notification access"){startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))}
-  var exclude by remember{mutableStateOf(prefs.getString("exclude","").orEmpty())}
-  OutlinedTextField(exclude,{exclude=it;prefs.edit().putString("exclude",it).apply()},label={Text("Exclude packages, comma separated")})
-  Text("After force-stop, reopen Noctra. Battery restrictions on ${android.os.Build.MANUFACTURER} can delay collection. Missing events may affect estimates.")
-  prefs.getString("error",null)?.let{Text(it)}
- }
- CardBox{
-  Big("Detection")
-  Option("v2","Version 2 · use recent patterns and unlocked apps",true)
-  Option("learn","Learn from confirmed nights",true)
-  Option("silent","Consider silent mode and DND",true)
-  Option("charge","Consider charging",true)
-  Option("autoNap","Suggest afternoon naps")
-  Text("Nap review uses version 2 with automatic tracking, a recent interaction, a lock and a quiet ringer. Naps stay separate from nights.")
-  var threshold by remember{mutableIntStateOf(prefs.getInt("threshold",70))}
-  Step("Minimum evidence · $threshold",threshold,55..95,5){threshold=it;prefs.edit().putInt("threshold",it).apply()}
-  var reset by remember{mutableStateOf(false)}
-  TextButton({prefs.edit().putLong("learnSince",now()).apply();reset=true}){Text(if(reset)"Patterns reset" else "Reset learned patterns")}
-  for((k,label,default) in listOf(Triple("idle","Quiet minutes",30),Triple("wake","Wake minutes",10),Triple("from","Start hour",22),Triple("until","End hour",8),Triple("days","Event retention days",30))){
-   var v by remember{mutableIntStateOf(prefs.getInt(k,default))}
-   Step("$label · $v",v,when(k){"days"->1..365;"idle","wake"->5..120;else->0..23},if(k=="idle"||k=="wake")5 else 1){v=it;prefs.edit().putInt(k,it).apply()}
-  }
- }
- Privacy()
- Health()
- Backup()
-}
 @Composable fun History(n:Night,open:()->Unit){
  OutlinedButton(open,Modifier.fillMaxWidth()){Text("${stamp(n.start,"EEE d MMM")}   ·   ${n.source}   ·   ${duration(n.end()-n.begin())}")}
 }
@@ -156,5 +113,3 @@ import kotlin.math.*
  OutlinedTextField(query,{query=it},label={Text("Search journal")})
  entries.filter{(it.title+it.body+it.tags+it.notes+stamp(it.at,"yyyy-MM-dd")).contains(query,true)}.forEach{e->TextButton({id=e.id}){Text(stamp(e.at,"MMM d")+" · "+e.title)}}
 }
-
-

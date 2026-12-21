@@ -65,7 +65,7 @@ fun Main.authenticate(onError:(String)->Unit,onSuccess:()->Unit):CancellationSig
  var message by remember{mutableStateOf("")}
  var confirm by remember{mutableStateOf(false)}
  CardBox{
-  Big("Privacy")
+  Title("On this phone")
   Text("Sessions, activity and journal entries live in this app’s local storage. Local backup files and exports are separate copies.")
   Text("App lock protects screens and journal access with Android biometrics or device credentials. It blocks screenshots. Notification and widget controls remain available.")
   Go(if(protected)"Turn off app lock" else "Protect app and journal"){

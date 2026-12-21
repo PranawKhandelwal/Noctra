@@ -68,9 +68,19 @@ class DeviceTest {
    Assert.assertEquals("",dream.notes)
   }finally{upgraded.close();app.deleteDatabase(name)}
  }
+ @Test fun appearanceSchedule(){
+  ui.onNodeWithContentDescription("Settings").performClick()
+  button("Appearance")
+  ui.onNodeWithText("Restore appearance schedule").performScrollTo().assertIsDisplayed()
+  ui.onNodeWithContentDescription("Back").performScrollTo().performClick()
+  ui.onNodeWithContentDescription("Back").performScrollTo().performClick()
+  ui.onNodeWithText("Nap").assertExists()
+ }
  @Test fun detectionOptions(){
   Assume.assumeTrue(app.prefs.getBoolean("ready",false))
-  ui.onNodeWithText("Settings").performClick()
+  ui.onNodeWithContentDescription("Settings").performClick()
+  button("Sleep tracking")
+  button("Detection rules")
   ui.onNodeWithText("Learn from confirmed nights").performScrollTo().assertIsDisplayed()
   ui.onNodeWithText("Suggest afternoon naps").performScrollTo().assertIsDisplayed()
  }
@@ -94,7 +104,8 @@ class DeviceTest {
   Assert.assertEquals(android.content.pm.PackageManager.PERMISSION_DENIED,app.checkSelfPermission(android.Manifest.permission.INTERNET))
   Assert.assertTrue(LocalCreate().createIntent(app,"test.noctra").getBooleanExtra(android.content.Intent.EXTRA_LOCAL_ONLY,false))
   Assert.assertTrue(LocalOpen().createIntent(app,arrayOf("*/*")).getBooleanExtra(android.content.Intent.EXTRA_LOCAL_ONLY,false))
-  ui.onNodeWithText("Settings").performClick()
+  ui.onNodeWithContentDescription("Settings").performClick()
+  button("Backup and export")
   ui.onNodeWithText("Local files").performScrollTo().assertIsDisplayed()
  }
  @Test fun localRoundTrip(){
@@ -108,7 +119,8 @@ class DeviceTest {
  }
  @Test fun privacyControls(){
   Assume.assumeTrue(app.prefs.getBoolean("ready",false))
-  ui.onNodeWithText("Settings").performClick()
+  ui.onNodeWithContentDescription("Settings").performClick()
+  button("Privacy and security")
   ui.onNodeWithText("Protect app and journal").performScrollTo().assertIsDisplayed()
   button("Erase all local Noctra data")
   ui.onNodeWithText("Cancel").performClick()
@@ -127,7 +139,7 @@ class DeviceTest {
  @Test fun sessionLifecycle(){
   Assume.assumeTrue(app.packageName.endsWith(".sandbox"))
   Assert.assertTrue(runBlocking{app.q.nights().first().isEmpty()})
-  button("I'm going to sleep")
+  button("Start sleep")
   button("Temporarily awake")
   button("Resume sleep")
   ui.activityRule.scenario.recreate()
