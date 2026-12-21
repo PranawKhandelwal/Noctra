@@ -55,7 +55,11 @@ class DeviceTest {
    ui.onNodeWithContentDescription("Back").performScrollTo().performClick()
    ui.onNodeWithContentDescription("Back").performScrollTo().performClick()
    ui.mainClock.advanceTimeBy(2000)
+   ui.onNodeWithText("Home").performClick()
+   ui.mainClock.advanceTimeBy(1200)
    capture("midnight")
+   ui.onNodeWithText("Sleep").performClick()
+   capture("sleep")
    app.prefs.edit().putInt("theme",0).apply()
   }finally{
    runBlocking{nights.forEach{app.q.delete(it)}}
@@ -197,6 +201,9 @@ class DeviceTest {
   Assume.assumeTrue(app.packageName.endsWith(".sandbox"))
   Assert.assertTrue(runBlocking{app.q.nights().first().isEmpty()})
   button("Start sleep")
+  ui.waitUntil(10000){ui.onAllNodesWithText("Temporarily awake").fetchSemanticsNodes().isNotEmpty()}
+  ui.mainClock.advanceTimeBy(2200)
+  capture("active")
   button("Temporarily awake")
   button("Resume sleep")
   ui.activityRule.scenario.recreate()

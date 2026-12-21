@@ -4,6 +4,14 @@ Understand your nights.
 
 Native Android development build for Android 10 and later. Release package `dev.noctra`. Debug builds install separately as `dev.noctra.sandbox` and display as Noctra Lab. This project is in development. Do not use the estimates for medical decisions or rely on this as your only copy of a journal.
 
+[See all A001 screenshots](docs/screens/README.md). Values below come from a temporary test diary.
+
+<p>
+  <img src="docs/screens/today.png" width="30%" alt="Home with sleep progress and tonight's plan">
+  <img src="docs/screens/insights.png" width="30%" alt="Weekly sleep trends">
+  <img src="docs/screens/settings.png" width="30%" alt="Grouped settings">
+</p>
+
 ## Find your way around
 
 - **Home** shows the latest night, goal progress and tonight’s plan. Tap the sleep card for a morning report, or use Start sleep and Nap to begin tracking.
