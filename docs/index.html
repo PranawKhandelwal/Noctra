@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Noctra · A private sleep diary for Android</title>
+<meta name="description" content="Track nights, review sleep patterns and keep a dream journal on your Android phone. Explore the app and build Noctra locally.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><a class="brand" href="#home"><span></span>Noctra</a>
+<nav aria-label="Main"><a href="#tour">App tour</a><a href="#inside">How it works</a><a href="#build">Get started</a></nav>
+<a href="https://github.com/PranawKhandelwal/Noctra">GitHub ↗</a></header>
+<main id="home">
+<section class="hero">
+<div class="intro"><small>Android 10+ &nbsp; / &nbsp; Sleep diary</small>
+<h1>Understand<br>your <em>nights.</em></h1>
+<p>Noctra brings your bedtime, morning notes and weekly sleep patterns together in one private diary on your phone.</p>
+<div class="actions"><a class="button" href="#tour">Explore Project ↓</a><a href="https://github.com/PranawKhandelwal/Noctra">View on GitHub ↗</a></div>
+</div>
+<div class="sky">
+<svg viewBox="0 0 600 660" preserveAspectRatio="none" aria-hidden="true">
+<circle cx="300" cy="338" r="263" fill="none" stroke="#fff" opacity=".7"/>
+<circle cx="300" cy="338" r="218" fill="none" stroke="#fff"/>
+<path fill="#bbb7ed" d="M0 491Q75 421 189 461T421 435Q510 370 600 399V660H0Z"/>
+<path fill="#918cd3" d="M0 457Q104 458 246 529T600 467V660H0Z"/>
+<path fill="#575598" d="M0 573Q110 490 283 560T600 525V660H0Z"/>
+<path fill="#303366" d="M0 600Q90 551 224 602T600 564V660H0Z"/>
+</svg>
+<i aria-hidden="true">✦</i><img class="phone" src="screens/midnight.png" alt="Noctra Home in Midnight showing a 7 hour 13 minute night and tonight’s schedule">
+</div>
+</section>
+<section id="tour">
+<small>App tour &nbsp; / &nbsp; A sample week</small>
+<h2>From wind-down to wake-up</h2>
+<p>Pick a moment to see the app on Android. These screens use a fictional diary.</p>
+<div class="viewer">
+<div id="choices"><a href="screens/sounds.png" aria-current="true"><b>01</b><div><strong>Wind down</strong>Blend rain and ocean sounds, set a timer or try guided breathing.</div></a>
+<a href="screens/sleep.png" aria-current="false"><b>02</b><div><strong>Start a night</strong>Set a sleep goal and schedule. Start a session at bedtime or time a short nap.</div></a>
+<a href="screens/report.png" aria-current="false"><b>03</b><div><strong>Check your morning</strong>Review the recorded window and correct the times if you were awake.</div></a>
+<a href="screens/journal.png" aria-current="false"><b>04</b><div><strong>Remember a dream</strong>Write down a detail while it’s fresh and link it to the night.</div></a>
+<a href="screens/insights.png" aria-current="false"><b>05</b><div><strong>See your week</strong>Tap a bar to check one night or compare periods to spot a shift in your routine.</div></a></div>
+<div class="preview"><img id="screen" class="phone" src="screens/sounds.png" alt="Wind down"></div>
+</div>
+</section>
+<section id="inside"><small>Under the hood</small><h2>How Noctra works</h2>
+<div class="cards">
+<article><h3>Record</h3>Start and finish by hand. With optional usage access, WorkManager periodically checks phone activity for possible sleep windows. An idle phone can mean you simply put it down.</article>
+<article><h3>Review</h3>A Kotlin engine looks for gaps between interactions. Jetpack Compose shows the estimates alongside your corrections. Android can delay checks. These estimates haven’t been medically validated.</article>
+<article><h3>Keep a copy</h3>Room stores the diary on your device. No account is required. Save a passphrase-protected file in Settings before switching phones. Health Connect exchange is optional.</article>
+</div></section>
+<section id="build"><small>Developer guide</small><h2>Run Noctra locally</h2>
+<p>This is a development build. Use a test device or emulator with Android 10 or later.</p>
+<details open><summary>01 &nbsp; Set up Android Studio</summary>Fork <a href="https://github.com/PranawKhandelwal/Noctra">Noctra on GitHub</a>, clone your fork and open the repository root. Select Gradle JDK 21 and install SDK 36, Build Tools 35.0.0 and Platform Tools. Let Studio create local.properties and sync dependencies online.</details>
+<details><summary>02 &nbsp; Build and launch</summary>Run the app module in debug mode to launch Noctra Lab. Room creates the database automatically and applies migrations when upgrading. Schema snapshots live in app/schemas. No API keys, server or environment file required.</details>
+<details><summary>03 &nbsp; Test and contribute</summary>Create a branch and run <code>./gradlew testDebugUnitTest assembleDebug</code> (use gradlew.bat on Windows). Open a pull request with test results and synthetic screenshots for visual changes. See the <a href="https://github.com/PranawKhandelwal/Noctra#readme">README</a> for device tests and release limitations.</details>
+</section></main>
+<footer>Noctra · Kotlin for Android <a href="https://github.com/PranawKhandelwal/Noctra">GitHub ↗</a></footer>
+<script>
+const choices = document.querySelectorAll('#choices a')
+const preview = document.querySelector('#screen')
+choices.forEach(link => link.addEventListener('click', event => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey) return
+  event.preventDefault()
+  choices.forEach(item => item.setAttribute('aria-current', String(item === link)))
+  preview.src = link.href
+  preview.alt = link.querySelector('strong').textContent
+  if (matchMedia('(max-width: 740px)').matches) preview.scrollIntoView({block:'center'})
+}))
+</script>
+</body></html>

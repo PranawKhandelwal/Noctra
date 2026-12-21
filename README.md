@@ -1,6 +1,10 @@
 # Noctra
 
-Understand your nights.
+**A private sleep diary for Android.** Track a night or nap, compare your week and save what you remember about a dream. Your diary starts empty and works without an account.
+
+[Preview the showcase locally](docs/index.html) · [Screenshots](docs/screens/README.md) · [Release checks](RELEASE_CHECKLIST.md)
+
+Open docs/index.html in a browser after cloning. The site uses plain HTML, CSS and JavaScript with local images.
 
 Native Android development build for Android 10 and later. Release package `dev.noctra`. Debug builds install separately as `dev.noctra.sandbox` and display as Noctra Lab. This project is in development. Do not use the estimates for medical decisions or rely on this as your only copy of a journal.
 
@@ -23,7 +27,11 @@ Native Android development build for Android 10 and later. Release package `dev.
 
 ## Build and install
 
-Open the folder containing settings.gradle.kts in Android Studio. Use a Gradle JDK of 21. Install Android API 36, Build Tools 35.0.0 and Platform Tools in SDK Manager. Let Android Studio set local.properties or set ANDROID_HOME. Dependency downloads require network access on first build.
+Fork [Noctra](https://github.com/PranawKhandelwal/Noctra), clone your fork and open the folder containing settings.gradle.kts in Android Studio. Use a Gradle JDK of 21. Install Android API 36, Build Tools 35.0.0 and Platform Tools in SDK Manager. Let Android Studio set local.properties or set ANDROID_HOME. Dependency downloads require network access on first build.
+
+Select the app module and run the debug variant on an Android 10+ emulator or test phone. No server, environment file, cloud credentials or manual SQL setup is needed. Room creates night.db with sessions, observations and journal entries. Store.kt registers the version 1 to 2 migration. Exported schemas are in [app/schemas](app/schemas).
+
+On macOS or Linux run `./gradlew testDebugUnitTest assembleDebug`. On Windows use the commands below. Replace SERIAL and MODEL with the intended test device values from adb. The last two commands are for instrumentation only.
 
 ```powershell
 .\gradlew.bat testDebugUnitTest assembleDebug
@@ -37,7 +45,7 @@ Use Android Studio's Generate Signed Bundle or APK for release. Generate a priva
 
 ## Local backup
 
-Open Settings and select Local files. Choose optional journal and activity inclusion, enter at least 12 characters and select Encrypted backup. Save to device storage. Keep your passphrase in a safe place. To restore, enter the same passphrase, choose Preview restore and verify the record counts before merging. Existing record IDs win. The app has no account requirement, network permission or online backup service.
+Open Settings and select Backup and export. Choose optional journal and activity inclusion, enter at least 12 characters and select Encrypted backup. Save to device storage. Keep your passphrase in a safe place. To restore, enter the same passphrase, choose Preview restore and verify the record counts before merging. Existing record IDs win. The app has no account requirement, network permission or online backup service.
 
 ## Storage and permissions
 
@@ -64,3 +72,11 @@ Run `gradlew testDebugUnitTest assembleDebug assembleDebugAndroidTest lintDebug`
 ## Release gates
 
 Run the JVM tests, then exercise permission denial and revocation, reboot, process death, force-stop, long sessions, overnight battery use, duplicate events, screen readers and font scaling on multiple manufacturers. Verify restore with corrupted files, a wrong passphrase and a second device. Compare estimated boundaries against a consented diary before making accuracy claims. This version has no validated detection results, production migration history or device compatibility certification.
+
+## Contributing
+
+Create a branch in your fork, make a focused change and run the verification tasks above. Include tests for changed behavior and migration tests for schema changes. Open a pull request against main with results and any remaining limitations. Use synthetic diaries in screenshots and keep local settings and keys out of Git.
+
+## License
+
+No license file is included.
