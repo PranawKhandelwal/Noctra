@@ -1,6 +1,7 @@
 package dev.noctra
 
 import androidx.compose.ui.test.*
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -12,6 +13,54 @@ class DeviceTest {
  @get:Rule val ui=createAndroidComposeRule<Main>()
  private val app get()=ApplicationProvider.getApplicationContext<Noctra>()
 
+ private fun capture(name:String){
+  ui.mainClock.advanceTimeBy(550)
+  ui.waitForIdle()
+  if(androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("capture")=="true"){
+   val image=ui.onRoot().captureToImage().asAndroidBitmap()
+   java.io.File(app.cacheDir,"ui-$name.png").outputStream().use{
+    check(image.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it))
+   }
+  }
+ }
+ @Test fun populatedDashboard(){
+  check(app is TestApplication)
+  val day=java.time.LocalDate.now()
+  val nights=listOf(433,420,525,398,468,485,444).mapIndexed{i,minutes->
+   val wake=day.minusDays(i.toLong()).atTime(7,5).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+   Night(start=wake-minutes*MIN,finish=wake,slot=null,confirmed=true)
+  }
+  try{
+   runBlocking{nights.forEach{app.q.add(it)}}
+   ui.waitUntil(5000){ui.onAllNodesWithText("7h 13m").fetchSemanticsNodes().isNotEmpty()}
+   ui.mainClock.advanceTimeBy(1200)
+   capture("today")
+   button("7h 13m")
+   ui.onNodeWithText("Morning report").assertIsDisplayed()
+   capture("report")
+   ui.onNodeWithContentDescription("Back").performClick()
+   ui.onNodeWithText("Insights").performClick()
+   ui.onNodeWithText("Average sleep window").assertExists()
+   capture("insights")
+   button("Calendar")
+   capture("calendar")
+   ui.onNodeWithText("Relax").performClick()
+   capture("sounds")
+   ui.onNodeWithText("Journal").performClick()
+   capture("journal")
+   ui.onNodeWithContentDescription("Settings").performClick()
+   capture("settings")
+   button("Appearance")
+   button("Midnight")
+   ui.onNodeWithContentDescription("Back").performScrollTo().performClick()
+   ui.onNodeWithContentDescription("Back").performScrollTo().performClick()
+   ui.mainClock.advanceTimeBy(2000)
+   capture("midnight")
+   app.prefs.edit().putInt("theme",0).apply()
+  }finally{
+   runBlocking{nights.forEach{app.q.delete(it)}}
+  }
+ }
  @Test fun uniqueSlotAndRestart()=runBlocking {
   val name="test-${uid()}.db"
   fun open()=Room.databaseBuilder(app,Store::class.java,name).build()
@@ -87,6 +136,7 @@ class DeviceTest {
  @Test fun relaxControls(){
   Assume.assumeTrue(app.prefs.getBoolean("ready",false))
   ui.onNodeWithText("Relax").performClick()
+  button("Saved mixes")
   val name="instrument-"+uid().take(6)
   ui.onNodeWithText("Mix name").performScrollTo().performTextInput(name)
   button("Save mix")
@@ -96,6 +146,7 @@ class DeviceTest {
   button("Confirm deletion")
   ui.waitUntil(5000){!app.prefs.contains("mix/$name")}
   ui.onNodeWithText("Load · $name").assertDoesNotExist()
+  button("Breathing")
   button("Begin breathing")
   button("Stop now")
   ui.onNodeWithText("Begin breathing").assertExists()
@@ -106,7 +157,11 @@ class DeviceTest {
   Assert.assertTrue(LocalOpen().createIntent(app,arrayOf("*/*")).getBooleanExtra(android.content.Intent.EXTRA_LOCAL_ONLY,false))
   ui.onNodeWithContentDescription("Settings").performClick()
   button("Backup and export")
-  ui.onNodeWithText("Local files").performScrollTo().assertIsDisplayed()
+  ui.onNodeWithText("Encrypted local file").performScrollTo().assertIsDisplayed()
+  button("Restore")
+  ui.onNodeWithText("Restore from a file").assertIsDisplayed()
+  button("Export")
+  ui.onNodeWithText("Export JSON").assertExists()
  }
  @Test fun localRoundTrip(){
   val source=Archive(2,listOf(Night(start=100,finish=200,slot=null)),listOf(Entry("dream","Dream","Sea",3,"test")),emptyList())
@@ -129,12 +184,14 @@ class DeviceTest {
  @Test fun calendarNavigation(){
   Assume.assumeTrue(app.prefs.getBoolean("ready",false))
   ui.onNodeWithText("Insights").performClick()
+  button("Calendar")
   button("Duration · hours")
+  ui.onNodeWithText("Goal achieved · %").performClick()
   ui.onNodeWithText("Goal achieved · %").assertExists()
   ui.onNodeWithText("Journal").performClick()
   ui.onNodeWithText("Dream journal").assertExists()
   ui.onNodeWithText("Relax").performClick()
-  ui.onNodeWithText("Drift away").assertExists()
+  ui.onNodeWithText("Play mix").assertExists()
  }
  @Test fun sessionLifecycle(){
   Assume.assumeTrue(app.packageName.endsWith(".sandbox"))

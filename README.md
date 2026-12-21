@@ -4,6 +4,15 @@ Understand your nights.
 
 Native Android development build for Android 10 and later. Release package `dev.noctra`. Debug builds install separately as `dev.noctra.sandbox` and display as Noctra Lab. This project is in development. Do not use the estimates for medical decisions or rely on this as your only copy of a journal.
 
+## Find your way around
+
+- **Home** shows the latest night, goal progress and tonight’s plan. Tap the sleep card for a morning report, or use Start sleep and Nap to begin tracking.
+- **Insights** opens on Trends. Choose a period and tap a bar to inspect the recorded hours. Calendar groups sessions by wake date. History lets you search dates and tracking sources.
+- **Sleep** brings together the sleep goal, nap timer, routine and tracking controls. An active session has pause, resume and finish actions.
+- **Relax** separates the sound mixer from guided breathing. Open Saved mixes to create or edit a preset.
+- **Journal** starts with saved entries or a writing prompt. To link an entry to a specific night, open its report and tap Dream journal.
+- **Settings** is the gear in the header. Open Sleep tracking for permissions and detection rules. Open Backup and export for local files.
+
 ## Build and install
 
 Open the folder containing settings.gradle.kts in Android Studio. Use a Gradle JDK of 21. Install Android API 36, Build Tools 35.0.0 and Platform Tools in SDK Manager. Let Android Studio set local.properties or set ANDROID_HOME. Dependency downloads require network access on first build.

@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.*
 import androidx.compose.ui.unit.*
+import androidx.compose.ui.semantics.*
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.coroutines.*
@@ -25,10 +27,25 @@ import kotlinx.coroutines.*
   edit.apply()
   levels=values
  }
- voices.forEachIndexed{i,s->
-  Text("$s · ${(levels[i]*100).toInt()}%")
-  Slider(levels[i],{v->apply(levels.toMutableList().apply{set(i,v)})})
+ Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+  voices.forEachIndexed{i,s->
+   val tint=listOf(skyBlue,mint,peach,lilac,skyBlue)[i]
+   Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+    val on=levels[i]>0
+    Box(Modifier.clickable{apply(levels.toMutableList().apply{set(i,if(on)0f else .35f)})}.semantics{contentDescription=if(on)"Mute $s" else "Enable $s"}){
+     Badge(listOf("rain","waves","flame","sound","sound")[i],if(on)tint else secondary)
+    }
+    Column(Modifier.weight(1f)){
+     Row(verticalAlignment=Alignment.CenterVertically){
+      Text(s,Modifier.weight(1f))
+      Small(if(on)"${(levels[i]*100).toInt()}%" else "Off")
+     }
+     Slider(levels[i],{v->apply(levels.toMutableList().apply{set(i,v)})},Modifier.semantics{contentDescription="$s volume"},colors=SliderDefaults.colors(activeTrackColor=if(darkUi)tint else accent,thumbColor=if(darkUi)tint else accent))
+    }
+   }
+  }
  }
+ Fold("files","Saved mixes",if(names.isEmpty())"Save these sound levels" else "${names.size} saved"){
  OutlinedTextField(name,{name=it.take(48)},label={Text("Mix name")},singleLine=true)
  val label=name.trim()
  if(label.isNotBlank()&&(label !in names||label==selected)){
@@ -55,11 +72,12 @@ import kotlinx.coroutines.*
    name=preset;selected=preset
   }){Text("Load · $preset")}
  }
+ }
 }
 
 @Composable fun Main.Breathing(){
  CardBox{
-  Big("Breathe")
+  Title("Guided breathing")
   var mode by remember{mutableIntStateOf(0)}
   var minutes by remember{mutableIntStateOf(prefs.getInt("minutes",2))}
   var custom by remember{mutableStateOf((0..3).map{prefs.getInt("breath$it",4)})}
@@ -101,7 +119,8 @@ import kotlinx.coroutines.*
    }
    Go("Stop now"){running=false}
   }else{
-   Go(listOf("Gentle · 4–6","Box · 4–4–4–4","4–7–8","Custom")[mode]){mode=(mode+1)%4}
+   Segments(listOf("Gentle","Box","4-7-8","Custom"),mode){mode=it}
+   Small(steps.mapIndexedNotNull{i,t->if(t>0)"${phases[i]} $t s" else null}.joinToString(" · "))
    if(mode==3)phases.forEachIndexed{i,label->
     Step("$label · ${custom[i]} s",custom[i],(if(i%2==0)1 else 0)..15){
      custom=custom.toMutableList().apply{set(i,it)}
@@ -109,9 +128,11 @@ import kotlinx.coroutines.*
     }
    }
    Step("Duration · $minutes min",minutes,1..30){minutes=it;prefs.edit().putInt("minutes",it).apply()}
-   Option("guidance","Audio cues")
-   Option("haptics","Haptic cues")
-   Option("reduce","Reduced motion")
+   Fold("tune","Guidance options"){
+    Option("guidance","Audio cues")
+    Option("haptics","Haptic cues")
+    Option("reduce","Reduced motion")
+   }
    Text("Breathe comfortably. Stop if you feel uncomfortable.")
    Go("Begin breathing"){running=true}
   }

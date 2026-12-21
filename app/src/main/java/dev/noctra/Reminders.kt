@@ -89,14 +89,19 @@ class ReminderWorker(c:Context,p:WorkerParameters):CoroutineWorker(c,p){
 @Composable fun Main.Reminders(){
  CardBox{
   Title("Notifications")
-  Text("Delivery depends on Android scheduling and notification access. Use a separate alarm for a time-critical wake-up.")
+  Small("Android may delay reminders. Set a separate alarm if you need to wake at a specific time.")
   Option("bed","Bedtime"){planReminders()}
   Option("windDown","Wind down"){planReminders()}
   Option("vacation","Vacation · pause evening reminders"){planReminders()}
   Option("summary","Morning summary")
+ }
+ CardBox{
+  Title("Naps")
   Option("napReminder","Nap timer")
   var nap by remember{mutableIntStateOf(prefs.getInt("nap",20))}
   Step("Nap · $nap min",nap,5..180,5){nap=it;prefs.edit().putInt("nap",it).apply()}
+ }
+ Fold("calendar","Change tomorrow’s wake time","One day only"){
   val tomorrow=LocalDate.now().plusDays(1).toEpochDay()
   var override by remember{mutableStateOf(schedule().overrideDay==tomorrow)}
   var wake by remember{mutableIntStateOf(schedule().overrideWake)}

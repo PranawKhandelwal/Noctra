@@ -10,6 +10,10 @@ import javax.crypto.spec.*
 import com.google.gson.Gson
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.*
@@ -127,15 +131,34 @@ class LocalOpen:OpenDocument(){
   preview=a
   "Verified · ${a.nights.size} windows, ${a.entries.size} entries, ${a.events.size} events"
  }}
+ var section by remember{mutableIntStateOf(0)}
+ Segments(listOf("Back up","Restore","Export"),section){section=it;preview=null;status="";pass=""}
  CardBox{
-  Big("Local files")
-  Text("Completed sessions only. Keep your passphrase safe. JSON and CSV are unencrypted.")
-  Go("Include journal · "+if(journal)"Yes" else "No"){journal=!journal}
-  Go("Include event logs · "+if(logs)"Yes" else "No"){logs=!logs}
-  OutlinedTextField(pass,{pass=it;preview=null},visualTransformation=PasswordVisualTransformation(),label={Text("Passphrase · 12+ characters")})
-  if(pass.length>=12){
-   Go("Encrypted backup"){format="noctra";create.launch("night.noctra")}
-   Go("Preview restore"){preview=null;read.launch(arrayOf("*/*"))}
+  Title(listOf("Encrypted local file","Restore from a file","Export your records")[section])
+  Small(when(section){
+   0->"Save completed sessions on this device. Keep the passphrase safe. It can’t be reset."
+   1->"Choose an encrypted file and check its contents before merging. Existing records are kept."
+   else->"These files are unencrypted. CSV contains session times only. JSON can include notes and phone activity."
+  })
+  if(section!=1){
+   Row(verticalAlignment=Alignment.CenterVertically){
+    Text("Include journal",Modifier.weight(1f))
+    Switch(journal,{journal=it})
+   }
+   Row(verticalAlignment=Alignment.CenterVertically){
+    Text("Include phone activity",Modifier.weight(1f))
+    Switch(logs,{logs=it})
+   }
+  }
+  if(section!=2){
+   OutlinedTextField(pass,{pass=it;preview=null;status=""},Modifier.fillMaxWidth(),singleLine=true,visualTransformation=PasswordVisualTransformation(),label={Text("Passphrase")},supportingText={Text("At least 12 characters")})
+   Button(onClick={
+    if(section==0){format="noctra";create.launch("night.noctra")}
+    else{preview=null;read.launch(arrayOf("*/*"))}
+   },enabled=pass.length>=12&&status!="Working…",modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)){
+    Text(if(section==0)"Save encrypted file" else "Choose a file")
+   }
+   if(section==1&&pass.length>=12){
    val recovery=File(filesDir,"before-restore.noctra")
    if(recovery.exists())Go("Preview previous local snapshot"){
     preview=null
@@ -145,12 +168,15 @@ class LocalOpen:OpenDocument(){
      "Verified snapshot · ${archive.nights.size} windows, ${archive.entries.size} entries, ${archive.events.size} events"
     }
    }
+
+   }
+   Small("Maximum file size · 24 MiB")
+  }else{
+   Segments(listOf("All","7 days","30 days","Year"),listOf(0,7,30,365).indexOf(days)){days=listOf(0,7,30,365)[it]}
+   Go("Export JSON"){format="json";create.launch("night.json")}
+   OutlinedButton({format="csv";create.launch("night.csv")},Modifier.fillMaxWidth()){Text("Export CSV")}
   }
-  Go("Export range · "+if(days==0)"All dates" else "Last $days days"){days=when(days){0->7;7->30;30->365;else->0}}
-  Go("Export JSON"){format="json";create.launch("night.json")}
-  Go("Export summary CSV"){format="csv";create.launch("night.csv")}
-  Text(status)
-  Text("Encrypted files support up to 24 MiB before and after compression.")
+  if(status.isNotBlank())Text(status)
   preview?.let{a->Go("Merge · keep existing IDs"){task{
    File(filesDir,"before-restore.noctra").writeBytes(Vault.pack(Gson().toJson(snapshot(true)).toByteArray(),pass))
    app.db.withTransaction{
@@ -163,4 +189,3 @@ class LocalOpen:OpenDocument(){
   }}}
  }
 }
-

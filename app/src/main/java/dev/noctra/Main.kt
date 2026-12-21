@@ -43,10 +43,10 @@ val lilac=Color(0xffc6bcff)
  Canvas(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(top,base,base)))){
   val r=Random(55)
   val w=size.width
-  val horizon=minOf(size.height*.44f,420.dp.toPx())
-  val m=Offset(w*.85f,if(landscape)128.dp.toPx() else 0f)
+  val horizon=290.dp.toPx()
+  val m=Offset(w*.83f,if(landscape)153.dp.toPx() else 0f)
   if(!landscape)return@Canvas
-  val radius=30.dp.toPx()
+  val radius=26.dp.toPx()
   drawCircle(Brush.radialGradient(listOf(peach.copy(.45f),Color.Transparent),m,radius*4),radius*4,m)
   val t=if(animate)phase else 0f
   repeat(105){i->
@@ -70,20 +70,25 @@ val lilac=Color(0xffc6bcff)
   val disk=Path().apply{addOval(Rect(m,radius))}
   val cover=Path().apply{addOval(Rect(m+Offset(radius*.36f,-radius*.28f),radius*.89f))}
   drawPath(if(light)disk else Path.combine(PathOperation.Difference,disk,cover),if(light)Color.White else peach)
+  if(light){
+   val haze=Brush.radialGradient(listOf(peach.copy(.72f),Color.Transparent),m+Offset(0f,radius),radius*4)
+   drawCircle(haze,radius*4,m+Offset(0f,radius))
+   drawCircle(Color(0xfffff4dc),radius,m)
+  }
   repeat(4){layer->
    val y=horizon*(.67f+layer*.085f)
    val ridge=Path().apply{
     moveTo(0f,y)
     for(point in 0..130){
      val x=point/130f
-     val height=kotlin.math.sin(8*x+layer)*.06f+kotlin.math.cos(17*x+layer*2)*.026f+kotlin.math.sin(32*x+layer)*.01f
+     val height=kotlin.math.sin(8*x+layer)*.04f+kotlin.math.cos(17*x+layer*2)*.018f+kotlin.math.sin(32*x+layer)*.009f+.10f-.22f*x*x
      lineTo(w*x,y+horizon*height)
     }
     lineTo(w,size.height)
     lineTo(0f,size.height)
     close()
    }
-   drawPath(ridge,Brush.verticalGradient(listOf(lerp(top,base,.4f+layer*.14f),base),y-horizon*.12f,horizon*1.12f))
+   drawPath(ridge,Brush.verticalGradient(listOf(lerp(if(light)Color(0xffa8ade5) else Color(0xff6868ad),base,.20f+layer*.16f),base),y-horizon*.12f,horizon*1.12f))
   }
  }
 }
@@ -110,8 +115,14 @@ class Main:ComponentActivity(){
   val schedule=remember(revision){hours()}
   val motion=remember(revision,page){!prefs.getBoolean("reduce",false)&&!prefs.getBoolean("savePower",false)&&!getSystemService(android.os.PowerManager::class.java).isPowerSaveMode}
   val light=active==null&&(theme==2||theme==3&&!isSystemInDarkTheme()||theme==0&&hour in schedule[1] until schedule[2])
+  SideEffect{
+   androidx.core.view.WindowCompat.getInsetsController(window,window.decorView).apply{
+    isAppearanceLightStatusBars=light
+    isAppearanceLightNavigationBars=light
+   }
+  }
   val top by animateColorAsState(when{
-   light->Color(0xffd8e7ff)
+   light->Color(0xffd7e7ff)
    active!=null||theme!=0->Color(0xff222854)
    hour in schedule[0] until schedule[1]||page=="Report"->Color(0xff945b74)
    hour in schedule[2] until schedule[3]->Color(0xff483265)
@@ -124,7 +135,9 @@ class Main:ComponentActivity(){
   fun track(key:String){runTask{app.track(key);if(key=="end"){selected=active?.id.orEmpty();page="Report"}else page="Sleep"}}
   var parent by rememberSaveable{mutableStateOf("Home")}
   var origin by rememberSaveable{mutableStateOf("Home")}
+  var fromReport by rememberSaveable{mutableStateOf(false)}
   fun go(next:String){
+   if(next=="Journal")fromReport=page=="Report"
    if(next==page)return
    if(next=="Settings")origin=page
    if(next in settingPages&&page !in settingPages)parent=page
@@ -193,13 +206,13 @@ class Main:ComponentActivity(){
          },::go,::open)
          "Insights"->Insights(done,goal,::open)
          "Report"->done.find{it.id==selected}?.let{n->Report(n,goal){go(it)}}?:Small("No completed session selected.")
-         "Journal"->Journal(selected.ifEmpty{done.firstOrNull()?.id.orEmpty()})
+         "Journal"->Journal(selected.ifEmpty{done.firstOrNull()?.id.orEmpty()},fromReport)
          "Relax"->Relax()
         }
         Spacer(Modifier.height(10.dp))
        }
       }
-      if(page in tabs)Dock(page){selected="";go(it)}
+      if(page in tabs)Dock(page){if(it!=page){selected="";go(it)}}
      }
      SnackbarHost(snack,Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
     }

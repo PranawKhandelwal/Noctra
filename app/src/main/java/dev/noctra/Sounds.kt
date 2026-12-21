@@ -83,14 +83,25 @@ class Sounds:Service(){
  override fun onDestroy(){session.release();player?.cancel();manager.abandonAudioFocusRequest(focus);super.onDestroy()}
 }
 @Composable fun Main.Relax(){
- Big("Drift away")
- CardBox{
-  Mixer()
-  var timer by remember{mutableIntStateOf(prefs.getInt("timer",30))}
-  Step("Timer · $timer min",timer,5..180,5){timer=it;prefs.edit().putInt("timer",it).apply()}
-  Go("Play mix"){startForegroundService(Intent(this@Relax,Sounds::class.java))}
-  val stopIntent=remember{Intent(this@Relax,Sounds::class.java)}
-  Go("Stop sounds"){stopService(stopIntent)}
+ Big("Relax")
+ var view by androidx.compose.runtime.saveable.rememberSaveable{mutableIntStateOf(0)}
+ Segments(listOf("Sounds","Breathing"),view){view=it}
+ if(view==1){Breathing();return}
+ var active by remember{mutableStateOf(Sounds.playing)}
+ var remaining by remember{mutableLongStateOf(0L)}
+ LaunchedEffect(Unit){
+  while(true){active=Sounds.playing;remaining=(Sounds.until-SystemClock.elapsedRealtime()).coerceAtLeast(0);delay(1000)}
  }
- Breathing()
+ CardBox{
+  var timer by remember{mutableIntStateOf(prefs.getInt("timer",30))}
+  if(active)Title("Playing · ${duration(remaining)} left")
+  else Step("Sleep timer · $timer min",timer,5..180,5){timer=it;prefs.edit().putInt("timer",it).apply()}
+  val intent=remember{Intent(this@Relax,Sounds::class.java)}
+  Go(if(active)"Stop sounds" else "Play mix"){if(active)stopService(intent) else startForegroundService(intent)}
+ }
+ CardBox{
+  Title("Your soundscape")
+  Small("Blend sounds with the sliders. Tap a sound icon to mute it.")
+  Mixer()
+ }
 }

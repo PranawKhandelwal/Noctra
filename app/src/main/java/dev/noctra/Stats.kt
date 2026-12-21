@@ -41,11 +41,18 @@ fun activity(events:List<Event>,start:Long,end:Long):ActivityStats{
 }
 @Composable fun Main.Schedule(){
  CardBox{
-  Big("Bedtime assistant")
+  Title("Wake-up times")
   for((key,label) in listOf("weekday" to "Weekday","weekend" to "Weekend")){
    var wake by remember{mutableIntStateOf(prefs.getInt(key,420))}
-   Step("$label wake · ${clock(wake)}",wake,0..1439,15){wake=it;prefs.edit().putInt(key,it).apply();planReminders()}
+   LinkRow("sun",label,"Wake at ${clock(wake)} · Bed at ${clock(wake-prefs.getInt("goal",480))}",peach,"edit"){
+    android.app.TimePickerDialog(this@Schedule,{_,h,m->
+     wake=h*60+m
+     prefs.edit().putInt(key,wake).apply()
+     planReminders()
+    },wake/60,wake%60,true).show()
+   }
   }
+  HorizontalDivider(color=secondary.copy(.16f))
   var wind by remember{mutableIntStateOf(prefs.getInt("wind",30))}
   Step("Wind down · $wind min",wind,0..180,5){wind=it;prefs.edit().putInt("wind",it).apply();planReminders()}
   var routine by remember{mutableStateOf(prefs.getString("routine","").orEmpty())}
@@ -57,8 +64,12 @@ fun activity(events:List<Event>,start:Long,end:Long):ActivityStats{
  val next=schedule().upcoming(date)
  val at=next.toInstant().toEpochMilli()
  CardBox{
-  Text("Wind down ${stamp(at-prefs.getInt("wind",30)*MIN)} · Bed ${stamp(at)}")
-  Text("In ${duration(at-time)}   →   Wake ${stamp(at+goal*MIN)}")
+  Title("Tonight")
+  Small("Wind down at ${stamp(at-prefs.getInt("wind",30)*MIN)}")
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+   Metric("moon","Bedtime",stamp(at),lilac)
+   Metric("sun","Wake-up",stamp(at+goal*MIN),peach)
+  }
   prefs.getString("routine","").orEmpty().lines().filter{it.isNotBlank()}.forEach{item->
    val key="routine.$item"
    val day=next.toLocalDate().toEpochDay()

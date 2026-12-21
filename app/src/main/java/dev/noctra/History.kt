@@ -32,7 +32,7 @@ fun Night.merged(next:Night):Night{
  val split=n.begin()+((n.end()-n.begin())*fraction.toDouble()).toLong()
  var error by remember{mutableStateOf("")}
  CardBox{
-  Big("Manage session")
+  Title("Session tools")
   if(n.end()-n.begin()>=2*MIN){
    Text("Split at ${stamp(split,"MMM d, HH:mm")}")
    Slider(fraction,{fraction=it},valueRange=.01f.. .99f)
@@ -88,18 +88,28 @@ fun Night.merged(next:Night):Night{
  CardBox{
   Row(verticalAlignment=Alignment.CenterVertically){
    TextButton({month=month.minusMonths(1);date=month.atDay(1)}){Text("‹",fontSize=24.sp)}
-   Text(month.toString(),Modifier.weight(1f))
+   Text(month.format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy")),Modifier.weight(1f))
    TextButton({month=month.plusMonths(1);date=month.atDay(1)},enabled=month<YearMonth.now()){Text("›",fontSize=24.sp)}
   }
-  Go(listOf("Duration · hours","Goal achieved · %","Mood · 1–5","Notifications","Bedtime")[metric]){metric=(metric+1)%5}
-  Column(Modifier.horizontalScroll(rememberScrollState())){
-   Row{listOf("M","T","W","T","F","S","S").forEach{Box(Modifier.width(48.dp),contentAlignment=Alignment.Center){Text(it)}}}
+  val metrics=listOf("Duration · hours","Goal achieved · %","Mood · 1–5","Notifications","Bedtime")
+  var picking by remember{mutableStateOf(false)}
+  Box{
+   OutlinedButton({picking=true},Modifier.fillMaxWidth()){
+    Text(metrics[metric],Modifier.weight(1f))
+    Glyph("down",accent,18)
+   }
+   DropdownMenu(expanded=picking,onDismissRequest={picking=false}){
+    metrics.forEachIndexed{i,label->DropdownMenuItem(text={Text(label)},onClick={metric=i;picking=false})}
+   }
+  }
+  Column(Modifier.fillMaxWidth()){
+   Row(Modifier.fillMaxWidth()){listOf("M","T","W","T","F","S","S").forEach{Box(Modifier.weight(1f),contentAlignment=Alignment.Center){Text(it)}}}
    val first=month.atDay(1).dayOfWeek.value-1
    repeat((first+month.lengthOfMonth()+6)/7){week->
     Row{
      repeat(7){col->
       val d=week*7+col-first+1
-      if(d !in 1..month.lengthOfMonth())Spacer(Modifier.size(48.dp))
+      if(d !in 1..month.lengthOfMonth())Spacer(Modifier.weight(1f).height(54.dp))
       else{
        val day=month.atDay(d)
        val n=grouped[day]?.maxByOrNull{it.end()-it.begin()}
@@ -112,7 +122,7 @@ fun Night.merged(next:Night):Night{
          else->stamp(it.begin())
         }
        }
-       Column(Modifier.width(48.dp).heightIn(min=54.dp).background(lilac.copy(if(date==day).4f else if(n!=null).12f else 0f),panel).clickable{date=day},horizontalAlignment=Alignment.CenterHorizontally){
+       Column(Modifier.weight(1f).heightIn(min=54.dp).background(lilac.copy(if(date==day).4f else if(n!=null).12f else 0f),panel).clickable{date=day},horizontalAlignment=Alignment.CenterHorizontally){
         Text("$d")
         Text(label?:"·",fontSize=11.sp)
        }
@@ -121,7 +131,7 @@ fun Night.merged(next:Night):Night{
     }
    }
   }
-  Text("$date · grouped by wake date")
+  Small(date.format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMM"))+" · Wake date")
   grouped[date]?.forEach{n->History(n){open(n.id)}}?:Text("No recorded windows.")
  }
 }
