@@ -2,7 +2,7 @@
 
 **A private sleep diary for Android.** Track a night or nap, compare your week and save what you remember about a dream. Your diary starts empty and works without an account.
 
-[Preview the showcase locally](docs/index.html) · [Screenshots](docs/screens/README.md) · [Release checks](RELEASE_CHECKLIST.md)
+[Explore the live showcase](https://pranawkhandelwal.github.io/Noctra/) · [Screenshots](docs/screens/README.md) · [Release checks](RELEASE_CHECKLIST.md)
 
 Open docs/index.html in a browser after cloning. The site uses plain HTML, CSS and JavaScript with local images.
 
